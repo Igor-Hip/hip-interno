@@ -36,8 +36,10 @@ npm run dev               # http://localhost:8080
    ```bash
    npx supabase login
    npx supabase link --project-ref <ref-do-projeto>
-   npx supabase db push --include-seed
+   npx supabase db push --remote --include-seed
    ```
+
+   O `--remote` é necessário: sem ele, a CLI tenta um Supabase local (Docker).
 
    Sem a CLI: cole `supabase/migrations/*.sql` e depois `supabase/seed.sql` no SQL Editor, nessa ordem. O seed é idempotente.
 

@@ -14,12 +14,28 @@ const niveis = (userId: string) =>
   });
 
 describe("anônimo e solicitante pendente", () => {
-  it("anônimo não vê pessoas, equipes nem solicitações", async () => {
-    await como(db, null, async (tx) => {
-      expect(await linhas(tx, `select * from public.pessoas`)).toHaveLength(0);
-      expect(await linhas(tx, `select * from public.equipes`)).toHaveLength(0);
-      expect(await linhas(tx, `select * from public.solicitacoes_acesso`)).toHaveLength(0);
-    });
+  it.each(["pessoas", "equipes", "solicitacoes_acesso", "acessos_equipe", "audit_log"])(
+    "anônimo não tem acesso à tabela %s",
+    async (tabela) => {
+      await expect(como(db, null, (tx) => tx.query(`select * from public.${tabela}`))).rejects.toThrow(
+        /permission denied/,
+      );
+    },
+  );
+
+  it("papéis da API têm os privilégios que o app usa (projeto Supabase novo)", async () => {
+    await expect(
+      db.query(`select has_table_privilege('authenticated', 'public.pessoas', 'select, insert, update, delete') as ok`),
+    ).resolves.toMatchObject({ rows: [{ ok: true }] });
+    await expect(
+      db.query(`select has_table_privilege('service_role', 'public.pessoas', 'select, insert, update, delete') as ok`),
+    ).resolves.toMatchObject({ rows: [{ ok: true }] });
+    await expect(
+      db.query(`select has_table_privilege('authenticated', 'public.audit_log', 'insert') as ok`),
+    ).resolves.toMatchObject({ rows: [{ ok: false }] });
+    await expect(
+      db.query(`select has_function_privilege('authenticated', 'public.registrar_auditoria(text,text,text,jsonb)', 'execute') as ok`),
+    ).resolves.toMatchObject({ rows: [{ ok: false }] });
   });
 
   it("cadastro novo vira solicitação pendente, que o solicitante vê e nada mais", async () => {
@@ -308,6 +324,6 @@ describe("acompanhamento e auditoria", () => {
   it("ninguém escreve direto no audit_log", async () => {
     await expect(
       como(db, USER.bianca, (tx) => tx.query(`insert into public.audit_log (acao, entidade) values ('x', 'y')`)),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/permission denied|row-level security/);
   });
 });

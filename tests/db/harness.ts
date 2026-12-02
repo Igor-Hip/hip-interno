@@ -9,6 +9,7 @@ const RAIZ = path.resolve(__dirname, "../..");
 const AUTH_STUB = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (
     id uuid primary key,
@@ -23,12 +24,10 @@ const AUTH_STUB = `
   grant execute on function auth.uid() to anon, authenticated;
 `;
 
-// Mesmo efeito dos privilégios padrão do Supabase: a segurança fica toda na RLS.
-const GRANTS = `
-  grant usage on schema public to anon, authenticated;
-  grant all on all tables in schema public to anon, authenticated;
-  grant all on all sequences in schema public to anon, authenticated;
-  grant execute on all functions in schema public to anon, authenticated;
+// Como num projeto Supabase novo: nenhum privilégio automático nas tabelas.
+// Os GRANTs vêm só das migrações, então os testes pegam permissão faltando.
+const SEM_PRIVILEGIOS_PADRAO = `
+  revoke all on schema public from anon, authenticated;
 `;
 
 export const PESSOA = {
@@ -70,11 +69,11 @@ export const USER: Record<Login, string> = {
 export async function criarBanco(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(AUTH_STUB);
+  await db.exec(SEM_PRIVILEGIOS_PADRAO);
   const dir = path.join(RAIZ, "supabase/migrations");
   for (const arquivo of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(path.join(dir, arquivo), "utf8"));
   }
-  await db.exec(GRANTS);
   await db.exec(readFileSync(path.join(RAIZ, "supabase/seed.sql"), "utf8"));
 
   // Logins de teste vinculados às pessoas do seed (+ um admin técnico).
