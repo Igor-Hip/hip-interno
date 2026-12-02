@@ -1,0 +1,97 @@
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens do DESIGN.md (seção 3). Expostos como --hip-* e como HSL para o Tailwind. */
+@layer base {
+  :root {
+    --hip-navy-950: #06173b;
+    --hip-navy-900: #091f49;
+    --hip-navy-800: #112a5e;
+    --hip-navy-700: #183060;
+    --hip-blue-logo: #1f4e9c;
+    --hip-blue-600: #234993;
+    --hip-blue-700: #1b3b7a;
+    --hip-cyan-500: #29b8d9;
+    --hip-cyan-100: #cff2ff;
+    --hip-bg: #f3f7fa;
+    --hip-surface: #ffffff;
+    --hip-surface-2: #edf4f8;
+    --hip-border: #dce4ec;
+    --hip-text: #0b1b3a;
+    --hip-text-muted: #5b6b82;
+    --hip-danger: #ea4335;
+    --hip-warning: #ff6d01;
+    --hip-attention: #fbbc04;
+    --hip-success: #34a853;
+    --hip-info: #26b4d3;
+
+    --background: 206 41% 97%;
+    --foreground: 220 68% 14%;
+    --surface: 0 0% 100%;
+    --surface-2: 202 44% 95%;
+    --border: 210 30% 89%;
+    --muted-foreground: 215 18% 43%;
+    --primary: 220 62% 36%;
+    --primary-hover: 220 64% 29%;
+    --accent: 191 70% 51%;
+    --accent-soft: 196 100% 91%;
+    --accent-foreground: 192 80% 28%;
+    --danger: 5 81% 56%;
+    --warning: 26 100% 50%;
+    --attention: 45 97% 50%;
+    --success: 136 53% 43%;
+    --info: 191 69% 49%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-[16px] leading-normal text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display leading-tight;
+  }
+  :focus-visible {
+    outline: 2px solid var(--hip-blue-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .rotulo-secao {
+    @apply text-2xs font-semibold uppercase tracking-[0.14em] text-accent-foreground;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .menu-gradiente {
+    background: linear-gradient(180deg, var(--hip-navy-900) 0%, var(--hip-navy-950) 100%);
+  }
+  .marca-gradiente {
+    background:
+      radial-gradient(circle at 20% 15%, rgba(41, 184, 217, 0.14), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(41, 184, 217, 0.1), transparent 40%),
+      linear-gradient(160deg, #0a214e 0%, #081c44 55%, #112a5e 100%);
+  }
+}
