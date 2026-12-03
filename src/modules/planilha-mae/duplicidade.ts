@@ -120,6 +120,10 @@ export function pontuarPar(p: Comparavel, e: Comparavel, c: ConfigDuplicados = C
   const ha = (p.hub ?? "").trim().toLowerCase();
   if (ha && ha === (e.hub ?? "").trim().toLowerCase()) soma("hub", w.hub);
 
+  // Sem semelhança de conteúdo (título, descrição ou PDF), no máximo "possível":
+  // mesmo site de listagem + contato + prazo não bastam para "muito provável".
+  if (!sinais.titulo && !sinais.descricao && !sinais.pdf) total = Math.min(total, c.limite_alto - 1);
+
   return { pontos: Math.min(100, Math.round(total)), sinais };
 }
 

@@ -151,3 +151,28 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 
 - Líder e acima (nível gestão na equipe) cadastram ferramentas com nome, link e descrição em `ferramentas_link`; todos com acesso à equipe veem. "Abrir" leva ao link numa nova aba (muitos sites não deixam abrir dentro de outro site). Link sem `https://` é completado.
 - As ferramentas do sistema (Planilha Mãe, Importador, Painéis) continuam montáveis por quem concede acesso na equipe.
+
+## Fase 8 — Carga da planilha (03/12)
+
+- **Fonte**: `reference/csv/Editais - Geral_2026.xlsx`, lido direto (sem exportar CSV por aba), com `scripts/migrar-planilha.ts`. Os valores passam pelas mesmas funções do importador: conversão, regras, valor tratado e pontuação de duplicados. "-" conta como vazio.
+- **Resultado gravado**:
+  - 2.883 editais: 1.112 abertos e 1.771 vencidos. A situação vem do prazo, o que corrige os vencidos que nunca saíram do Geral.
+  - 453 protegidos (linhas 2 a 454 do Geral).
+  - 21 embaixadas e 115 HUBs.
+  - 777 pares pendentes na aba Duplicados, 299 com pontuação alta.
+  - 14 lotes "Migração inicial".
+- **Aba Vencidos com dois formatos**: o antigo de 13 colunas (5.5) e linhas coladas no formato do Geral com "Área de abrangência" na frente (17 colunas). O formato é detectado linha a linha, pela coluna onde está o site.
+- **2.067 linhas de Vencidos eram cópias idênticas de linhas do Geral** (mesmo título normalizado, mesmo site e mesmo prazo). Não foram importadas, porque no sistema Vencidos é só um filtro do prazo. Elas estão listadas em `reference/csv/relatorio-migracao.json`. Das demais, entraram 96.
+- **Rejeitadas: 60 linhas** sem título ou sem site (2 do Geral, 58 de Vencidos). Estão nos lotes e podem ser baixadas na tela de lotes do importador.
+- **Repetidos dentro da planilha não foram resolvidos automaticamente**: viraram pares na aba Duplicados, para a equipe decidir (Mesclar ou "Não é o mesmo"). A única exceção são as cópias da aba Vencidos, explicada acima.
+- **Avisos relatados e não corrigidos**:
+  - "Internacional exige país": cerca de 3.100 linhas. A planilha não tinha a coluna País.
+  - Fonte fora da lista: cerca de 3.500 linhas. Os nomes de Fonte da planilha não batem com a lista de Fonte.
+  - Categoria, Estado ou Lei fora da lista: cerca de 240 linhas.
+  - Os números completos estão no relatório.
+- **HUBs**: "Data de verificação" era `00/00/0000` em todas as linhas e ficou vazia.
+- **Ajuste no detector**: sem semelhança de conteúdo (título, descrição ou PDF), a pontuação para em "possível". Mesmo site de listagem, mesmo contato e mesmo prazo davam "muito provável" para editais diferentes, como os vários editais de um mesmo portal.
+- **Desempenho**:
+  - As políticas de `editais` agora calculam o nível uma vez por consulta, e não uma vez por linha.
+  - O detector busca candidatos só pelos índices (site, título e contato).
+  - Com a base real, o detector levava mais de 8 s e estourava o tempo limite. Agora leva cerca de 0,3 s.

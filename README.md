@@ -18,7 +18,7 @@ Aplicação web única da HIP Global: Kanban das equipes com a esteira de aprova
 | 5 | Planilha Mãe (núcleo): editais, abas, formulário rápido, edição na grade, listas e regras, cores de prazo, situação e job diário | **pronta** |
 | 6 | Importação e exportação de CSV, duplicados, desfazer lote, mapeamentos e perfis | **pronta** (mapeamentos marcados como suposição aguardam a plataforma) |
 | 7 | Looker como ferramenta do espaço (painéis em janela de navegador) | **pronta** |
-| 8 | Carga da planilha atual | aguarda os CSVs em `reference/csv/` (fora do Git) |
+| 8 | Carga da planilha atual (`scripts/migrar-planilha.ts`) | **feita** em 03/12 |
 
 ## Como rodar
 
@@ -195,3 +195,14 @@ tests/
   db/            RLS e paridade cliente × banco (PGlite)
 public/brand/    logos oficiais
 ```
+
+## Migração da planilha (fase 8)
+
+Coloque o `.xlsx` da planilha em `reference/csv/` (fora do Git) e rode:
+
+```bash
+npx vite-node scripts/migrar-planilha.ts            # simula e grava reference/csv/relatorio-migracao.json
+npx vite-node scripts/migrar-planilha.ts --gravar   # grava (entra com ADMIN_USERNAME/ADMIN_PASSWORD do .env)
+```
+
+Usa as mesmas regras do importador. Cada bloco vira um lote "Migração inicial · …", que é pulado se já foi gravado e pode ser desfeito na tela de lotes.
