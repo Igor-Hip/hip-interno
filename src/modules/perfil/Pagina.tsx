@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BookOpen, Camera, Loader2, Mail, Pencil, Phone, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
@@ -24,6 +24,7 @@ import { Campo } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NaoEncontrado } from "@/pages/Estados";
 import { ChipNivel } from "@/modules/admin-acessos/ChipNivel";
+import { EditarPosicao } from "./EditarPosicao";
 
 function EditarContato({ pessoa, aberto, fechar }: { pessoa: Pessoa; aberto: boolean; fechar: () => void }) {
   const recarregar = useRecarregarOrg();
@@ -156,6 +157,8 @@ export default function Pagina() {
   const alvoId = useParams()["*"]?.split("/")[0] || null;
   const { pessoa: eu, ctx } = useSessao();
   const [editando, setEditando] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const editandoPosicao = params.get("editar") === "1";
 
   const pessoas = usePessoas();
   const equipes = useEquipes();
@@ -180,6 +183,8 @@ export default function Pagina() {
   );
   const liderDireto = nome(hierarquia.data!.find((h) => h.pessoa_id === p.id && h.tipo === "lider_direto")?.superior_id);
   const coordenador = nome(hierarquia.data!.find((h) => h.pessoa_id === p.id && h.tipo === "coordenador")?.superior_id);
+  // Coordenação em diante edita cargo e hierarquia (a própria pessoa não muda o próprio cargo, mas pode ajustar o líder).
+  const gerencia = podeGerirPessoa(ctx, p.id, membros.data!);
 
   return (
     <div className="space-y-6">
@@ -199,18 +204,29 @@ export default function Pagina() {
             {p.situacao !== "ativo" ? <Chip tom="aviso">{SITUACAO_LABEL[p.situacao]}</Chip> : null}
           </div>
         </div>
-        {proprio ? (
-          <Button variant="secondary" onClick={() => setEditando(true)}>
-            <Pencil /> Editar perfil
-          </Button>
-        ) : podeGerirPessoa(ctx, p.id, membros.data!) ? (
-          <Button variant="secondary" asChild>
-            <Link to="/admin/acessos?aba=pessoas">
-              <Settings /> Cargo, equipe e líder
-            </Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {proprio ? (
+            <Button variant="secondary" onClick={() => setEditando(true)}>
+              <Pencil /> Editar perfil
+            </Button>
+          ) : null}
+          {gerencia ? (
+            <Button variant="secondary" onClick={() => setParams({ editar: "1" }, { replace: true })}>
+              <Settings /> Cargo e hierarquia
+            </Button>
+          ) : null}
+        </div>
       </Card>
+      {gerencia && editandoPosicao ? (
+        <EditarPosicao
+          key={p.id}
+          pessoa={p}
+          pessoas={pessoas.data!}
+          liderAtual={liderDireto?.id ?? ""}
+          coordenadorAtual={coordenador?.id ?? ""}
+          fechar={() => setParams({}, { replace: true })}
+        />
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <AtividadeSemana pessoaId={p.id} proprio={proprio} />

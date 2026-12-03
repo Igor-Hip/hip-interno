@@ -141,3 +141,34 @@ export function filtrarPorEscopo(manuais: Manual[], alvo: { geral?: boolean; equ
       ),
   );
 }
+
+/** Grupo de manuais na página: "geral", "equipe:<id>" ou "ferramenta:<id>". Um manual pode estar em vários. */
+export type ChaveGrupo = string;
+
+export const chaveDoEscopo = (e: Pick<Escopo, "tipo" | "equipe_id" | "ferramenta">): ChaveGrupo =>
+  e.tipo === "geral" ? "geral" : e.tipo === "equipe" ? `equipe:${e.equipe_id}` : `ferramenta:${e.ferramenta}`;
+
+function escopoDaChave(chave: ChaveGrupo) {
+  const [tipo, valor] = chave.split(":") as [TipoEscopo, string | undefined];
+  return { tipo, equipe_id: tipo === "equipe" ? valor! : null, ferramenta: tipo === "ferramenta" ? valor! : null };
+}
+
+/** Põe ou tira o manual de um grupo. A RLS impede coordenador de mexer em equipe que não coordena. */
+export async function alternarGrupo(manual: Manual, chave: ChaveGrupo) {
+  const atual = manual.escopos.find((e) => chaveDoEscopo(e) === chave);
+  const { error } = atual
+    ? await supabase.from("manual_escopos").delete().eq("id", atual.id)
+    : await supabase.from("manual_escopos").insert({ ...escopoDaChave(chave), manual_id: manual.id });
+  if (error) throw error;
+}
+
+/** Arrastar de um grupo para outro: entra no destino e sai da origem. */
+export async function moverGrupo(manual: Manual, de: ChaveGrupo | null, para: ChaveGrupo) {
+  if (de === para) return;
+  if (!manual.escopos.some((e) => chaveDoEscopo(e) === para)) await alternarGrupo(manual, para);
+  const origem = de ? manual.escopos.find((e) => chaveDoEscopo(e) === de) : undefined;
+  if (origem) {
+    const { error } = await supabase.from("manual_escopos").delete().eq("id", origem.id);
+    if (error) throw error;
+  }
+}

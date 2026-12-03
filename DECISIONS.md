@@ -84,3 +84,9 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 14. **Situação**: rascunho e arquivado só aparecem para quem edita manuais.
 15. **Versões**: trocar o arquivo cria nova versão; as anteriores ficam no histórico e podem ser restauradas (vira uma versão nova).
 16. **Favoritos** por pessoa; **"Li e entendi"** para manuais obrigatórios, por versão (arquivo novo pede nova confirmação). Quem edita manuais vê quem confirmou.
+
+## Ajustes pós-fase 4 (feedback do Igor, 03/12)
+
+- **Manuais em grupos.** A página Manuais mostra os grupos "Geral" e um por equipe (e, se houver, por ferramenta). Quem anexa (coordenação em diante) organiza arrastando o manual entre grupos ou pelo botão de grupos do cartão; um manual pode ficar em mais de um grupo. Coordenador só usa os grupos das equipes que coordena (a RLS de `manual_escopos` já garantia). Sem migração nova.
+- **Organograma.** Visível para todos. Cada pessoa fica abaixo do líder direto; sem líder direto, abaixo do coordenador (ex.: Caio abaixo de Igor, Giovana abaixo de Caio). Cada nó recolhe e abre; o estado fica no navegador, por pessoa logada, e só muda a visão de quem recolheu.
+- **Edição pelo perfil.** Clicar no nome abre o perfil. Para coordenação em diante, cada nó tem os botões "Abrir perfil" e "Editar", que abre no perfil o diálogo "Cargo e hierarquia" (cargo, situação, líder direto, coordenador). A permissão continua no banco (`pode_gerir_pessoa`). Equipes da pessoa seguem em Administração → Equipes.
