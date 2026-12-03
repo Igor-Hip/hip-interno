@@ -90,3 +90,18 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 - **Manuais em grupos.** A página Manuais mostra os grupos "Geral" e um por equipe (e, se houver, por ferramenta). Quem anexa (coordenação em diante) organiza arrastando o manual entre grupos ou pelo botão de grupos do cartão; um manual pode ficar em mais de um grupo. Coordenador só usa os grupos das equipes que coordena (a RLS de `manual_escopos` já garantia). Sem migração nova.
 - **Organograma.** Visível para todos. Cada pessoa fica abaixo do líder direto; sem líder direto, abaixo do coordenador (ex.: Caio abaixo de Igor, Giovana abaixo de Caio). Cada nó recolhe e abre; o estado fica no navegador, por pessoa logada, e só muda a visão de quem recolheu.
 - **Edição pelo perfil.** Clicar no nome abre o perfil. Para coordenação em diante, cada nó tem os botões "Abrir perfil" e "Editar", que abre no perfil o diálogo "Cargo e hierarquia" (cargo, situação, líder direto, coordenador). A permissão continua no banco (`pode_gerir_pessoa`). Equipes da pessoa seguem em Administração → Equipes.
+
+## Fase 5 — Planilha Mãe (núcleo)
+
+- **Não depende dos CSVs.** A fase 5 usa só as definições do prompt (5.2 a 5.7). Os CSVs de `reference/csv/` e os vocabulários da plataforma ficam para importação/exportação (fase 6) e migração (fase 8).
+- **Categoria, Estado e Leis guardam vários valores** (`text[]`). A planilha usa um valor por célula, mas a plataforma aceita vários (`industrias`, `estados_uf`, `leis_incentivo`); assim a importação não perde nada. Na grade aparecem separados por vírgula.
+- **Regiões** ("REGIÃO SUL" etc.) ficam como valor da lista Estado; a expansão para UFs acontece só na exportação (fase 6).
+- **Situação**: gatilho ao salvar + `pg_cron` diário às 03:00 de São Paulo (06:00 UTC). Prazo igual a hoje continua aberto (ponto 6 do aviso inicial). Prazo vazio conta como aberto e aparece no painel de qualidade.
+- **Linhas protegidas**: líder e acima (nível 3 na ferramenta) editam, conforme 5.11. O gatilho barra o resto mesmo que a RLS deixe passar a atualização. A flag é definida pela migração da fase 8.
+- **Regras de preenchimento** são avaliadas no navegador (formulário, edição na grade e, na fase 6, importador). O banco garante o essencial: título e site obrigatórios, prazo contínuo sem data, mínimo ≤ máximo, título sem espaços sobrando.
+- **Parser de valor** roda no navegador ao salvar e preenche `trt_maior_valor`, `trt_moeda` e `trt_obs_incentivo`. Os campos da plataforma (`moeda`, `valor_minimo`, `valor_maximo`) são completados pelo parser só quando estão vazios. Moeda "$" sem prefixo é lida como USD. "mil", "milhão" e "bilhão" multiplicam o número.
+- **CONVERT BRL** (cotação do dia) fica para a fase 7, junto com a `vw_clean_db`, porque depende de uma API de câmbio e só alimenta o Looker.
+- **Listas iniciais**: as da seção 5.2. "Tipo de Incentivo" ganhou sugestões genéricas (Bolsas, Subvenção, Patrocínio, Prêmio, Financiamento) **(suposição)**; "Países" começa só com Brasil e aceita novos valores no campo. "Categoria (Plataforma)" entra desativada (valor legado).
+- **Fonte** vem preenchida com o nome de quem cadastra quando ele está na lista.
+- **Menu**: Planilha Mãe e Listas e regras agora seguem o nível nas ferramentas montadas (não mais o nível na equipe Dados). Montar a ferramenta em outro espaço dá acesso a quem tem nível lá.
+- **Duplicados**: aba criada, detecção e ações na fase 6.

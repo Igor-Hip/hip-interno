@@ -18,6 +18,7 @@ const ctx = (parcial: Partial<ContextoAcesso>): ContextoAcesso => ({
   equipes,
   niveis: { "e-tech": 0, "e-dados": 0 },
   coordena: [],
+  ferramentas: {},
   ...parcial,
 });
 

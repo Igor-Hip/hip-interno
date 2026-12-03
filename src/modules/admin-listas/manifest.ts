@@ -10,6 +10,7 @@ const manifest: ModuleManifest = {
   ordem: 30,
   rota: "/admin/listas",
   pagina: lazy(() => import("./Pagina")),
-  visivel: { cargos: ["admin", "diretor", "pm", "coordenador"] },
+  // Quem tem gestão (3) na Planilha Mãe edita listas e regras.
+  visivel: { ferramenta: { id: "planilha-mae", nivel: 3 } },
 };
 export default manifest;

@@ -14,7 +14,8 @@ export function Ferramentas({ equipeId, montagens, podeMontar }: { equipeId: str
   const daEquipe = montagens.filter((m) => m.equipe_id === equipeId);
   const montadas = daEquipe.map((m) => ferramentaPorId(m.ferramenta)).filter((f): f is NonNullable<typeof f> => Boolean(f));
   const disponiveis = FERRAMENTAS.filter((f) => !daEquipe.some((m) => m.ferramenta === f.id));
-  const recarregar = () => qc.invalidateQueries({ queryKey: ["espaco_ferramentas"] });
+  const recarregar = () =>
+    Promise.all([qc.invalidateQueries({ queryKey: ["espaco_ferramentas"] }), qc.invalidateQueries({ queryKey: ["contexto"] })]);
 
   return (
     <div className="space-y-6">

@@ -15,7 +15,8 @@ Aplicação web única da HIP Global: Kanban das equipes com a esteira de aprova
 | 2 | Perfis com métricas, organograma e Acompanhamento | **pronta** |
 | 3 | Espaços das equipes: avisos, indicadores e metas, quadro, ferramentas montáveis | **pronta** |
 | 4 | Manuais (arquivos anexados, versões, favoritos, "Li e entendi") | **pronta** |
-| 5–8 | Planilha Mãe, CSV, Looker, migração | aguarda `reference/csv/` |
+| 5 | Planilha Mãe (núcleo): editais, abas, formulário rápido, edição na grade, listas e regras, cores de prazo, situação e job diário | **pronta** |
+| 6–8 | Importação/exportação de CSV e duplicados, Looker, migração | aguarda `reference/csv/` e os vocabulários da plataforma |
 
 ## Como rodar
 
@@ -125,6 +126,15 @@ Campos de `visivel` (todas as condições informadas precisam valer):
 Outros campos: `subitens` (itens fixos abaixo, como no Kanban), `itensDinamicos(ctx)` (gera itens a partir dos dados, como as abas de equipe) e `oculto` (rota sem item no menu).
 
 **Esconder no menu não é segurança.** Toda tabela nova precisa de RLS e de teste em `tests/db/`.
+
+## Planilha Mãe
+
+- **Abas:** Editais - Geral e Vencidos são a mesma tabela `editais` filtrada por `situacao`; Duplicados, Embaixadas, HUB's, Qualidade e Listas e regras.
+- **Situação:** `aberto` enquanto o prazo é hoje ou depois; prazo contínuo e prazo vazio nunca vencem. Recalculada ao salvar (gatilho) e todo dia às 03:00 de São Paulo pelo `pg_cron` (job `editais-situacao-diaria`, função `atualizar_situacao_editais`).
+- **Cores do prazo:** vencido `#EA4335`, menos de 7 dias `#FF6D01`, 7 a 30 dias `#FBBC04`, mais de 30 dias ou contínuo `#34A853`; sempre com ícone e texto.
+- **Permissões:** nível da pessoa nos espaços onde a ferramenta está montada (`nivel_ferramenta('planilha-mae')`). Leitor vê; operador cria e edita; líder e acima editam linhas protegidas, excluem e mudam listas e regras.
+- **Listas e regras:** tabelas `listas` e `regras_preenchimento`. Nada de lista fixa no código. Regras: obrigatório, valor padrão, "precisa ser" e "não deveria ser", com condição opcional e gravidade erro/aviso.
+- **Campos tratados:** `trt_maior_valor`, `trt_moeda` e `trt_obs_incentivo` saem do parser de valor (`src/modules/planilha-mae/regras.ts`); `trt_categoria`, `trt_menor_data_deadline` e `trt_deadline_obs` são gerados pelo banco.
 
 ## Looker Studio
 

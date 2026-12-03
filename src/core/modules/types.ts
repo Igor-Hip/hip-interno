@@ -21,6 +21,8 @@ export interface ContextoAcesso {
   niveis: Record<string, NivelRank>;
   /** ids das equipes que a pessoa coordena */
   coordena: string[];
+  /** nível efetivo em cada ferramenta: o maior nível nos espaços onde ela está montada */
+  ferramentas: Record<string, NivelRank>;
 }
 
 /**
@@ -35,6 +37,8 @@ export interface Visibilidade {
   nivelMinimo?: { equipe: string; nivel: NivelRank };
   /** precisa poder conceder acesso em pelo menos uma equipe */
   podeConceder?: boolean;
+  /** nível mínimo numa ferramenta montável (ex.: planilha-mae) */
+  ferramenta?: { id: string; nivel: NivelRank };
   /** regra livre, para casos especiais */
   regra?: (ctx: ContextoAcesso) => boolean;
 }

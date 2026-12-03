@@ -20,12 +20,14 @@ interface EstadoAuth {
 const AuthContext = createContext<EstadoAuth | null>(null);
 
 async function carregarContexto(userId: string) {
-  const [pessoaR, solR, niveisR, equipesR] = await Promise.all([
+  const [pessoaR, solR, niveisR, equipesR, montagensR] = await Promise.all([
     supabase.from("pessoas").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("solicitacoes_acesso").select("*").eq("user_id", userId).maybeSingle(),
     supabase.rpc("meus_niveis"),
     supabase.from("equipes").select("*").eq("ativa", true).order("ordem").order("nome"),
+    supabase.from("espaco_ferramentas").select("equipe_id, ferramenta"),
   ]);
+  if (montagensR.error) throw montagensR.error;
   if (pessoaR.error) throw pessoaR.error;
   if (solR.error) throw solR.error;
   if (niveisR.error) throw niveisR.error;
@@ -42,8 +44,13 @@ async function carregarContexto(userId: string) {
   for (const r of (niveisR.data ?? []) as { equipe_id: string; nivel: number }[]) {
     niveis[r.equipe_id] = Math.max(0, Math.min(3, r.nivel)) as NivelRank;
   }
+  // Mesma regra do banco (nivel_ferramenta): o maior nível entre os espaços onde a ferramenta está montada.
+  const ferramentas: Record<string, NivelRank> = {};
+  for (const m of (montagensR.data ?? []) as { equipe_id: string; ferramenta: string }[]) {
+    ferramentas[m.ferramenta] = Math.max(ferramentas[m.ferramenta] ?? 0, niveis[m.equipe_id] ?? 0) as NivelRank;
+  }
   const ctx: ContextoAcesso | null = pessoa
-    ? { pessoaId: pessoa.id, cargo: pessoa.cargo, equipes: (equipesR.data ?? []) as Equipe[], niveis, coordena }
+    ? { pessoaId: pessoa.id, cargo: pessoa.cargo, equipes: (equipesR.data ?? []) as Equipe[], niveis, coordena, ferramentas }
     : null;
   return { pessoa, solicitacao: solR.data as Solicitacao | null, ctx };
 }

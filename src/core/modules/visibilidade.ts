@@ -31,6 +31,7 @@ export function podeVer(v: Visibilidade | undefined, ctx: ContextoAcesso): boole
         : nivelNaEquipe(ctx, equipe);
     if (max < nivel) return false;
   }
+  if (v.ferramenta && (ctx.ferramentas[v.ferramenta.id] ?? 0) < v.ferramenta.nivel) return false;
   if (v.regra && !v.regra(ctx)) return false;
   return true;
 }

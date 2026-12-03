@@ -10,7 +10,7 @@ const manifest: ModuleManifest = {
   ordem: 20,
   rota: "/planilha-mae",
   pagina: lazy(() => import("./Pagina")),
-  // A ferramenta mora no espaço da equipe Dados: herda o nível de lá.
-  visivel: { nivelMinimo: { equipe: "dados", nivel: 1 } },
+  // Herda o maior nível da pessoa nos espaços onde a ferramenta está montada.
+  visivel: { ferramenta: { id: "planilha-mae", nivel: 1 } },
 };
 export default manifest;
