@@ -11,3 +11,6 @@ coverage
 
 # Código de referência (repositórios externos)
 reference/kanban/
+
+# Planilha real para a carga inicial (tem contatos)
+reference/csv/

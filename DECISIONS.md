@@ -138,3 +138,11 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
   - "Não é o mesmo" pode marcar "outro ciclo do mesmo edital", que liga o candidato ao original como filho. Antes, "manter os dois" sempre ligava; agora só liga quando essa opção é marcada.
   - Candidato protegido só é excluído por líder e acima.
 - **Repetidos dentro do arquivo** ficam ligados à linha que entrou no mesmo lote, para aparecerem na comparação. Para não comparar tudo com tudo, só são pontuadas linhas que dividem o domínio do site ou 2 ou mais palavras do título; palavras comuns como "edital", "programa" e "prêmio" não contam.
+
+## Fase 7 — Looker como ferramenta (decisão do Igor, 03/12)
+
+- **O Looker virou uma ferramenta do espaço**, a `paineis-looker`, montável como as outras. A equipe de Dados já vem com ela. Montada, ela cria a aba **Painéis** no espaço, onde ficam os relatórios do Looker Studio.
+- **Janela de navegador**: cada painel abre numa moldura no estilo de portfólio (bolinhas, barra de endereço com cadeado), com recarregar, tela cheia e abrir em nova aba. Os painéis aparecem como abas no topo.
+- **Permissões (RLS em `paineis_looker`)**: quem tem acesso à equipe vê os painéis; operador e acima adicionam, editam e removem. Só funciona em espaço que montou a ferramenta. O banco só aceita links `https://lookerstudio.google.com/embed/...`, para não virar uma janela para qualquer site. A tela converte o link normal do relatório, ou o código `<iframe>`, para esse formato.
+- **Ficou de fora, por ora**: `vw_clean_db`, CONVERT BRL e o papel somente leitura para o Looker ler o banco direto. Os painéis podem usar as fontes que a equipe de Dados já usa (por exemplo, Planilhas Google). Se quiserem o Looker lendo os editais do sistema, isso volta como tarefa à parte. O papel de banco exige uma senha que o Igor cria no painel do Supabase.
+- **`reference/csv/` fica fora do Git** (tem contatos). A carga inicial (fase 8) será feita a partir de lá, com relatório de simulação antes de gravar.

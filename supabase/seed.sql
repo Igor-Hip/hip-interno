@@ -69,5 +69,6 @@ on conflict do nothing;
 -- Ferramentas montadas: Dados começa com a Planilha Mãe e o importador de CSV.
 insert into public.espaco_ferramentas (equipe_id, ferramenta, ordem) values
   ('00000000-0000-4000-b000-000000000002', 'planilha-mae', 0),
-  ('00000000-0000-4000-b000-000000000002', 'importador-csv', 1)
+  ('00000000-0000-4000-b000-000000000002', 'importador-csv', 1),
+  ('00000000-0000-4000-b000-000000000002', 'paineis-looker', 2)
 on conflict do nothing;

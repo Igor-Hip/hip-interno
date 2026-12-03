@@ -1,13 +1,14 @@
 // Ferramentas que podem ser montadas nos espaços das equipes (tabela espaco_ferramentas).
 // Para registrar uma nova: acrescente aqui; depois a coordenação monta pelo espaço da equipe.
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Sheet, type LucideIcon } from "lucide-react";
+import { BarChart3, FileUp, Sheet, type LucideIcon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 export interface Ferramenta {
   id: string;
   label: string;
   descricao: string;
+  /** rota absoluta, ou "?aba=..." para abrir uma aba dentro do próprio espaço da equipe */
   rota: string;
   icone: LucideIcon;
 }
@@ -26,6 +27,13 @@ export const FERRAMENTAS: Ferramenta[] = [
     descricao: "Importa e exporta editais no formato da plataforma.",
     rota: "/planilha-mae/importar",
     icone: FileUp,
+  },
+  {
+    id: "paineis-looker",
+    label: "Painéis (Looker)",
+    descricao: "Relatórios do Looker Studio abertos dentro do espaço, numa janela de navegador.",
+    rota: "?aba=paineis",
+    icone: BarChart3,
   },
 ];
 

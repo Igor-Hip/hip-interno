@@ -17,7 +17,8 @@ Aplicação web única da HIP Global: Kanban das equipes com a esteira de aprova
 | 4 | Manuais (arquivos anexados, versões, favoritos, "Li e entendi") | **pronta** |
 | 5 | Planilha Mãe (núcleo): editais, abas, formulário rápido, edição na grade, listas e regras, cores de prazo, situação e job diário | **pronta** |
 | 6 | Importação e exportação de CSV, duplicados, desfazer lote, mapeamentos e perfis | **pronta** (mapeamentos marcados como suposição aguardam a plataforma) |
-| 7–8 | Looker (`vw_clean_db`, CONVERT BRL) e migração da planilha | aguarda `reference/csv/` |
+| 7 | Looker como ferramenta do espaço (painéis em janela de navegador) | **pronta** |
+| 8 | Carga da planilha atual | aguarda os CSVs em `reference/csv/` (fora do Git) |
 
 ## Como rodar
 
@@ -146,7 +147,7 @@ Outros campos: `subitens` (itens fixos abaixo, como no Kanban), `itensDinamicos(
 
 ## Looker Studio
 
-Chega na fase 7 (view `vw_clean_db` e papel somente leitura). A conexão será documentada aqui.
+A ferramenta **Painéis (Looker)** é montada no espaço da equipe (Dados já vem com ela) e cria a aba **Painéis**. Operador e acima colam o link do relatório (o da barra do navegador ou o código de incorporação); o sistema converte para o link `/embed/` e só aceita `lookerstudio.google.com`. O relatório abre numa janela de navegador dentro do sistema, com recarregar, tela cheia e abrir em nova aba. No Looker Studio é preciso ativar Arquivo → Incorporar relatório, e quem vê precisa ter acesso ao relatório no Google.
 
 ## Definições das métricas
 

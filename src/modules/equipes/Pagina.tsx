@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { BookOpen, Gauge, KanbanSquare, LayoutDashboard, Plus, Wrench } from "lucide-react";
+import { BarChart3, BookOpen, Gauge, KanbanSquare, LayoutDashboard, Plus, Wrench } from "lucide-react";
 import { useSessao } from "@/core/auth/AuthProvider";
 import { useCoordenadores, useEquipes, useMembros, usePessoas } from "@/core/data/org";
 import { useMontagens } from "@/core/ferramentas";
@@ -22,8 +22,9 @@ import { escreveManuais, filtrarPorEscopo, useManuais } from "@/modules/manuais/
 import { Avisos } from "./Avisos";
 import { Ferramentas } from "./Ferramentas";
 import { Indicadores } from "./Indicadores";
+import { Paineis } from "@/modules/paineis/Paineis";
 
-const ABAS = ["geral", "indicadores", "quadro", "ferramentas", "manuais"] as const;
+const ABAS = ["geral", "indicadores", "quadro", "ferramentas", "paineis", "manuais"] as const;
 type Aba = (typeof ABAS)[number];
 
 export default function Pagina() {
@@ -59,7 +60,8 @@ export default function Pagina() {
     .filter((p): p is NonNullable<typeof p> => Boolean(p))
     .sort((a, b) => (a.id === equipe.lider_id ? -1 : b.id === equipe.lider_id ? 1 : a.nome.localeCompare(b.nome, "pt-BR")));
   const ferramentasMontadas = (montagens.data ?? []).filter((m) => m.equipe_id === equipe.id).map((m) => m.ferramenta);
-  const manuaisDaEquipe = filtrarPorEscopo(manuais.data ?? [], { equipe: equipe.id, ferramentas: ferramentasMontadas });
+  const temPaineis = ferramentasMontadas.includes("paineis-looker");
+  const manuaisDaEquipe =filtrarPorEscopo(manuais.data ?? [], { equipe: equipe.id, ferramentas: ferramentasMontadas });
 
   return (
     <>
@@ -88,6 +90,11 @@ export default function Pagina() {
           <TabsTrigger value="ferramentas">
             <Wrench className="size-4" /> Ferramentas
           </TabsTrigger>
+          {temPaineis ? (
+            <TabsTrigger value="paineis">
+              <BarChart3 className="size-4" /> Painéis
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="manuais">
             <BookOpen className="size-4" /> Manuais
           </TabsTrigger>
@@ -152,6 +159,10 @@ export default function Pagina() {
 
         <TabsContent value="ferramentas">
           <Ferramentas equipeId={equipe.id} montagens={montagens.data ?? []} podeMontar={concede} />
+        </TabsContent>
+
+        <TabsContent value="paineis">
+          {aba === "paineis" && temPaineis ? <Paineis equipeId={equipe.id} podeEditar={nivel >= NIVEL.OPERADOR} /> : null}
         </TabsContent>
 
         <TabsContent value="manuais">
