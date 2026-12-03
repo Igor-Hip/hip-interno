@@ -146,3 +146,8 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 - **Permissões (RLS em `paineis_looker`)**: quem tem acesso à equipe vê os painéis; operador e acima adicionam, editam e removem. Só funciona em espaço que montou a ferramenta. O banco só aceita links `https://lookerstudio.google.com/embed/...`, para não virar uma janela para qualquer site. A tela converte o link normal do relatório, ou o código `<iframe>`, para esse formato.
 - **Ficou de fora, por ora**: `vw_clean_db`, CONVERT BRL e o papel somente leitura para o Looker ler o banco direto. Os painéis podem usar as fontes que a equipe de Dados já usa (por exemplo, Planilhas Google). Se quiserem o Looker lendo os editais do sistema, isso volta como tarefa à parte. O papel de banco exige uma senha que o Igor cria no painel do Supabase.
 - **`reference/csv/` fica fora do Git** (tem contatos). A carga inicial (fase 8) será feita a partir de lá, com relatório de simulação antes de gravar.
+
+## Ferramentas por link no espaço da equipe (pedido do Igor, 03/12)
+
+- Líder e acima (nível gestão na equipe) cadastram ferramentas com nome, link e descrição em `ferramentas_link`; todos com acesso à equipe veem. "Abrir" leva ao link numa nova aba (muitos sites não deixam abrir dentro de outro site). Link sem `https://` é completado.
+- As ferramentas do sistema (Planilha Mãe, Importador, Painéis) continuam montáveis por quem concede acesso na equipe.

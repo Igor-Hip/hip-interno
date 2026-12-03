@@ -158,7 +158,7 @@ export default function Pagina() {
         <TabsContent value="quadro">{aba === "quadro" ? <QuadroEquipe equipeId={equipe.id} /> : null}</TabsContent>
 
         <TabsContent value="ferramentas">
-          <Ferramentas equipeId={equipe.id} montagens={montagens.data ?? []} podeMontar={concede} />
+          <Ferramentas equipeId={equipe.id} montagens={montagens.data ?? []} podeMontar={concede} podeCadastrar={nivel >= NIVEL.GESTAO} />
         </TabsContent>
 
         <TabsContent value="paineis">

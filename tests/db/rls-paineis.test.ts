@@ -36,3 +36,18 @@ describe("painéis do Looker", () => {
     });
   });
 });
+
+describe("ferramentas cadastradas (link)", () => {
+  const cadastrar = (tx: { query: PGlite["query"] }) =>
+    tx.query(`insert into public.ferramentas_link (equipe_id, nome, url) values ($1, 'Drive', 'https://drive.google.com/x')`, [EQUIPE.dados]);
+
+  it("líder e acima cadastram; operador e leitor só veem", async () => {
+    await como(db, USER.giovana, async (tx) => {
+      await expect(cadastrar(tx)).rejects.toThrow();
+    });
+    await como(db, USER.italo, (tx) => cadastrar(tx), { persistir: true });
+    await como(db, USER.eduardo, async (tx) => {
+      expect(await linhas(tx, `select id from public.ferramentas_link`)).toHaveLength(1);
+    });
+  });
+});

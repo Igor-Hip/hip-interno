@@ -7,21 +7,42 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Vazio } from "@/components/ui/estados";
 import { executar } from "@/modules/kanban/dados";
+import { BotaoNovaFerramentaLink, CartoesFerramentasLink, useFerramentasLink } from "./FerramentasLink";
 
-/** Ferramentas montadas no espaço. Quem concede acesso na equipe monta e desmonta. */
-export function Ferramentas({ equipeId, montagens, podeMontar }: { equipeId: string; montagens: Montagem[]; podeMontar: boolean }) {
+/**
+ * Ferramentas do espaço: as do sistema (quem concede acesso monta e desmonta)
+ * e as cadastradas por link (líder e acima).
+ */
+export function Ferramentas({
+  equipeId,
+  montagens,
+  podeMontar,
+  podeCadastrar,
+}: {
+  equipeId: string;
+  montagens: Montagem[];
+  podeMontar: boolean;
+  podeCadastrar: boolean;
+}) {
   const qc = useQueryClient();
+  const links = useFerramentasLink(equipeId);
   const daEquipe = montagens.filter((m) => m.equipe_id === equipeId);
   const montadas = daEquipe.map((m) => ferramentaPorId(m.ferramenta)).filter((f): f is NonNullable<typeof f> => Boolean(f));
   const disponiveis = FERRAMENTAS.filter((f) => !daEquipe.some((m) => m.ferramenta === f.id));
+  const itensLink = links.data ?? [];
   const recarregar = () =>
     Promise.all([qc.invalidateQueries({ queryKey: ["espaco_ferramentas"] }), qc.invalidateQueries({ queryKey: ["contexto"] })]);
 
   return (
     <div className="space-y-6">
-      {montadas.length === 0 ? (
-        <Vazio titulo="Nenhuma ferramenta montada neste espaço ainda." icone={<Wrench className="size-8" />}>
-          O Quadro já vem em todas as equipes.
+      {podeCadastrar ? (
+        <div className="flex justify-end">
+          <BotaoNovaFerramentaLink equipeId={equipeId} ordem={itensLink.length} />
+        </div>
+      ) : null}
+      {montadas.length === 0 && itensLink.length === 0 ? (
+        <Vazio titulo="Nenhuma ferramenta neste espaço ainda." icone={<Wrench className="size-8" />}>
+          {podeCadastrar ? 'Use "Cadastrar ferramenta" para deixar um link que a equipe abre por aqui.' : "O Quadro já vem em todas as equipes."}
         </Vazio>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -49,16 +70,17 @@ export function Ferramentas({ equipeId, montagens, podeMontar }: { equipeId: str
                 <p className="font-display font-bold">{f.label}</p>
                 <p className="text-sm text-muted-foreground">{f.descricao}</p>
               </div>
-              <Button asChild variant="secondary" size="sm" className="self-start">
+              <Button asChild variant="secondary" size="sm" className="mt-auto self-start">
                 <Link to={f.rota}>Abrir</Link>
               </Button>
             </Card>
           ))}
+          <CartoesFerramentasLink equipeId={equipeId} podeCadastrar={podeCadastrar} itens={itensLink} />
         </div>
       )}
       {podeMontar && disponiveis.length ? (
         <div className="rounded-card border border-dashed border-border p-4">
-          <p className="mb-3 text-sm font-semibold">Montar neste espaço</p>
+          <p className="mb-3 text-sm font-semibold">Montar ferramenta do sistema neste espaço</p>
           <div className="flex flex-wrap gap-2">
             {disponiveis.map((f) => (
               <Button
