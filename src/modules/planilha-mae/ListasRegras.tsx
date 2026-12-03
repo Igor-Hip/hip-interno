@@ -12,6 +12,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CAMPOS, chavesPlanilha, NOME_LISTA, useListas, useRegras, type ItemLista, type NomeLista } from "./dados";
 import type { AcaoRegra, Regra } from "./regras";
+import { Mapeamentos, PerfisExportacao } from "./Mapeamentos";
 
 const ACAO_LABEL: Record<AcaoRegra, string> = {
   obrigatorio: "é obrigatório",
@@ -27,15 +28,8 @@ export function ListasRegras({ podeEditar }: { podeEditar: boolean }) {
       <Listas podeEditar={podeEditar} />
       <div className="space-y-6">
         <Regras podeEditar={podeEditar} />
-        <Card>
-          <CardHeader>
-            <CardTitle>Mapeamentos para a plataforma</CardTitle>
-            <CardDescription>
-              Tradução das listas internas para os vocabulários da plataforma HipGlobal (ex.: "Rouanet" → "Lei Rouanet"). Chega com
-              a importação e exportação de CSV (fase 6), assim que a plataforma mandar as listas válidas.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <Mapeamentos podeEditar={podeEditar} />
+        <PerfisExportacao podeEditar={podeEditar} />
       </div>
     </div>
   );

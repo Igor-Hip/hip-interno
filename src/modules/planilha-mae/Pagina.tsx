@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { Building2, CopyCheck, FileClock, FileText, Gauge, Globe2, ListChecks, Plus } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Building2, CopyCheck, Download, FileClock, FileText, FileUp, Gauge, Globe2, ListChecks, Plus } from "lucide-react";
 import { useSessao } from "@/core/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Carregando, Erro, Vazio } from "@/components/ui/estados";
+import { Carregando, Erro } from "@/components/ui/estados";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmConstrucao, SemAcesso } from "@/pages/Estados";
+import { SemAcesso } from "@/pages/Estados";
 import { ChipNivel } from "@/modules/admin-acessos/ChipNivel";
 import type { NivelRank } from "@/lib/dominio";
 import { FormEdital } from "./FormEdital";
@@ -15,21 +15,17 @@ import { Grade } from "./Grade";
 import { ListasRegras } from "./ListasRegras";
 import { COLUNAS_EMBAIXADAS, COLUNAS_HUBS, TabelaSimples } from "./TabelaSimples";
 import { useContagens, useQualidade, type Edital } from "./dados";
+import { useDuplicados } from "./dadosCsv";
+import { Duplicados } from "./Duplicados";
+import { Exportar } from "./Exportar";
+import { Importar } from "./Importar";
 
 const ABAS = ["geral", "vencidos", "duplicados", "embaixadas", "hubs", "qualidade", "listas"] as const;
 type Aba = (typeof ABAS)[number];
 
 export default function Pagina() {
   const sub = useParams()["*"]?.split("/")[0] ?? "";
-  if (sub === "importar")
-    return (
-      <EmConstrucao
-        rotulo="Ferramentas"
-        titulo="Importador de CSV"
-        fase={6}
-        descricao="Importação dos CSVs dos scrapers (perfis Plataforma HipGlobal e Planilha Mãe), pré-visualização com validação, duplicados e desfazer lote; exportação para a plataforma."
-      />
-    );
+  if (sub === "importar") return <Importar />;
   return <PlanilhaMae />;
 }
 
@@ -40,6 +36,15 @@ function PlanilhaMae() {
   const aba: Aba = (ABAS as readonly string[]).includes(params.get("aba") ?? "") ? (params.get("aba") as Aba) : "geral";
   const contagens = useContagens();
   const [form, setForm] = useState<{ edital?: Edital } | null>(null);
+  const [exportar, setExportar] = useState(false);
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const duplicados = useDuplicados();
+  const selecionar = (ids: string[], marcar: boolean) =>
+    setSelecionados((s) => {
+      const novo = new Set(s);
+      ids.forEach((id) => (marcar ? novo.add(id) : novo.delete(id)));
+      return novo;
+    });
 
   if (nivel < 1) return <SemAcesso />;
   const n = (k: "aberto" | "vencido") => (contagens.data ? ` (${contagens.data[k].toLocaleString("pt-BR")})` : "");
@@ -53,6 +58,18 @@ function PlanilhaMae() {
         acoes={
           <div className="flex items-center gap-3">
             <ChipNivel nivel={nivel} rotuloPrefixo="Seu nível: " />
+            {nivel >= 2 ? (
+              <Button variant="secondary" asChild>
+                <Link to="/planilha-mae/importar">
+                  <FileUp /> Importar CSV
+                </Link>
+              </Button>
+            ) : null}
+            {nivel >= 3 ? (
+              <Button variant="secondary" onClick={() => setExportar(true)}>
+                <Download /> Exportar CSV{selecionados.size ? ` (${selecionados.size})` : ""}
+              </Button>
+            ) : null}
             {nivel >= 2 ? (
               <Button onClick={() => setForm({})}>
                 <Plus /> Novo edital
@@ -70,7 +87,7 @@ function PlanilhaMae() {
             <FileClock className="size-4" /> Vencidos{n("vencido")}
           </TabsTrigger>
           <TabsTrigger value="duplicados">
-            <CopyCheck className="size-4" /> Duplicados
+            <CopyCheck className="size-4" /> Duplicados{duplicados.data?.length ? ` (${duplicados.data.length})` : ""}
           </TabsTrigger>
           <TabsTrigger value="embaixadas">
             <Globe2 className="size-4" /> Embaixadas
@@ -86,14 +103,9 @@ function PlanilhaMae() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="geral">{aba === "geral" ? <Grade situacao="aberto" nivel={nivel} onAbrir={(e) => setForm({ edital: e })} /> : null}</TabsContent>
-        <TabsContent value="vencidos">{aba === "vencidos" ? <Grade situacao="vencido" nivel={nivel} onAbrir={(e) => setForm({ edital: e })} /> : null}</TabsContent>
-        <TabsContent value="duplicados">
-          <Vazio titulo="Nenhum candidato a duplicado." icone={<CopyCheck className="size-8" />}>
-            A detecção (mesma URL normalizada ou título quase igual no mesmo hub) e as ações Mesclar, Manter os dois e Descartar chegam
-            com o importador de CSV, na fase 6.
-          </Vazio>
-        </TabsContent>
+        <TabsContent value="geral">{aba === "geral" ? <Grade situacao="aberto" nivel={nivel} onAbrir={(e) => setForm({ edital: e })} selecionados={selecionados} onSelecionar={selecionar} /> : null}</TabsContent>
+        <TabsContent value="vencidos">{aba === "vencidos" ? <Grade situacao="vencido" nivel={nivel} onAbrir={(e) => setForm({ edital: e })} selecionados={selecionados} onSelecionar={selecionar} /> : null}</TabsContent>
+        <TabsContent value="duplicados">{aba === "duplicados" ? <Duplicados nivel={nivel} /> : null}</TabsContent>
         <TabsContent value="embaixadas">
           {aba === "embaixadas" ? <TabelaSimples tabela="embaixadas" titulo="Embaixadas" colunas={COLUNAS_EMBAIXADAS} ordem="pais_org" nivel={nivel} /> : null}
         </TabsContent>
@@ -103,6 +115,7 @@ function PlanilhaMae() {
         <TabsContent value="qualidade">{aba === "qualidade" ? <Qualidade /> : null}</TabsContent>
         <TabsContent value="listas">{aba === "listas" ? <ListasRegras podeEditar={nivel >= 3} /> : null}</TabsContent>
       </Tabs>
+      {exportar ? <Exportar nivel={nivel} selecionados={[...selecionados]} onFechar={() => setExportar(false)} /> : null}
       {form ? <FormEdital edital={form.edital} nivel={nivel} onFechar={() => setForm(null)} /> : null}
     </>
   );

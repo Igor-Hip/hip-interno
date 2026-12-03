@@ -100,14 +100,19 @@ export function limparUrl(url: string | null | undefined): string {
 }
 
 /** Chave de comparação para duplicados: sem protocolo, sem www, sem utm_*, sem barra final, minúsculas. */
+/** Mesma regra da função SQL public.chave_url (o teste de banco compara as duas). */
 export function chaveUrl(url: string | null | undefined): string {
-  const limpa = limparUrl(url)
-    .replace(/^[a-z]+:\/\//i, "")
-    .replace(/^www\./i, "")
-    .replace(/#.*$/, "")
-    .replace(/\?$/, "")
-    .replace(/\/+$/, "");
-  return limpa.toLowerCase();
+  const v = (url ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/#.*$/, "");
+  if (!v) return "";
+  const [base = "", ...resto] = v.split("?");
+  const params = resto.join("?").split("&").filter((p) => p && !p.startsWith("utm_"));
+  const caminho = base.replace(/\/+$/, "");
+  return params.length ? `${caminho}?${params.join("&")}` : caminho;
 }
 
 // ---------------------------------------------------------------------
@@ -204,4 +209,28 @@ export function avaliarRegras<T extends Registro>(registro: T, regras: Regra[]):
     if (falhou) problemas.push({ campo: r.campo, mensagem: r.descricao, severidade: r.severidade });
   }
   return { valores: valores as T, problemas };
+}
+
+// ---------------------------------------------------------------------
+// Mesclar duplicado (5.4.5): o original manda; o candidato só preenche o que está vazio.
+// Listas (categorias, estados, leis, países, PDFs) viram a união das duas.
+// ---------------------------------------------------------------------
+const NAO_MESCLAR = new Set(["id", "parent_id", "situacao", "protegido", "created_by", "created_at", "updated_at", "import_batch_id", "data_add", "subiu_no_site", "chave_site", "trt_categoria", "trt_menor_data_deadline", "trt_deadline_obs"]);
+
+export function mesclarEditais(original: Record<string, unknown>, candidato: Record<string, unknown>): Record<string, unknown> {
+  const mudancas: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(candidato)) {
+    if (NAO_MESCLAR.has(k) || vazio(v)) continue;
+    const atual = original[k];
+    if (Array.isArray(v)) {
+      const base = Array.isArray(atual) ? (atual as unknown[]) : [];
+      const uniao = [...base, ...v.filter((x) => !base.includes(x))];
+      if (uniao.length !== base.length) mudancas[k] = uniao;
+    } else if (k === "deadline") {
+      if (!original.prazo_continuo && vazio(atual)) mudancas[k] = v;
+    } else if (k === "prazo_continuo") {
+      if (v === true && vazio(original.deadline) && !original.prazo_continuo) mudancas[k] = true;
+    } else if (vazio(atual)) mudancas[k] = v;
+  }
+  return mudancas;
 }

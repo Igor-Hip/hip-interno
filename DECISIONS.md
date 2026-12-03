@@ -105,3 +105,16 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 - **Fonte** vem preenchida com o nome de quem cadastra quando ele está na lista.
 - **Menu**: Planilha Mãe e Listas e regras agora seguem o nível nas ferramentas montadas (não mais o nível na equipe Dados). Montar a ferramenta em outro espaço dá acesso a quem tem nível lá.
 - **Duplicados**: aba criada, detecção e ações na fase 6.
+
+## Fase 6 — CSV, duplicados e desfazer lote
+
+- **Feita sem o CSV de exemplo em `reference/csv/`.** O formato veio inteiro do prompt (5.9: colunas, ordem, BOM, aspas, `|`, datas, linha de exemplo). O teste `tests/unit/csv.test.ts` gera exatamente a linha de exemplo do prompt e reimporta o arquivo. Quando o arquivo real chegar, vale rodar uma importação de conferência.
+- **Vocabulários da plataforma** continuam em aberto. Ficaram como mapeamentos editáveis, marcados como **suposição**: `PF → pf`, `PJ → pj`, `continuo → continuous` (tipo_prazo) e `vencido → expired` (status). Confirmados pelo exemplo: `Ambos → pf_pj`, `data → date`, `aberto → active`, `Rouanet → Lei Rouanet`. Sem mapeamento, o valor vai como está (Categoria → industrias com os mesmos nomes, Tipo de Incentivo → categorias). A exportação avisa quando há suposições.
+- **Validação da exportação**: erro tira a linha do arquivo (título vazio, site ou PDF sem http/https, mínimo > máximo, PJ/PF ou situação sem mapeamento, valor contendo `|`); "sem prazo" é só aviso. Cada problema tem atalho para corrigir.
+- **Candidato a duplicado não entra na tabela de editais**: fica em `editais_duplicados.dados` até a decisão, então nunca aparece em Geral/Vencidos nem na exportação. "Manter os dois" cria o edital como filho do original (`parent_id`, equivalente ao trt_ID_Pai).
+- **Mesclar**: o original manda; o candidato só preenche campos vazios, e listas viram a união. Data de Add, Subiu no Site e proteção não mudam.
+- **Duplicados no próprio arquivo** (mesmo site em duas linhas) também vão para a aba Duplicados, sem original.
+- **Importação da plataforma**: `paises` decide Nacional/Internacional/Ambos (só Brasil = Nacional); UFs que formam uma região inteira voltam a ser a região; `status` é ignorado (a situação vem do prazo); como a plataforma não tem o texto livre de valor, o importador monta "BRL 10.000 a 50.000" na coluna Valor do incentivo. Hub e Fonte podem ter um padrão por arquivo.
+- **Desfazer lote** apaga os editais do lote (inclusive edições feitas depois neles e os "mantidos" vindos dos duplicados do lote) e os candidatos pendentes. O lote continua no histórico como "desfeito".
+- **Codificação**: UTF-8 com ou sem BOM; se o arquivo não for UTF-8 válido, lemos como Windows-1252 (Excel antigo) e avisamos na tela.
+- **Teste no banco remoto** deixou um lote "zz.csv" desfeito no histórico (oculto por padrão) e um lote de exportação de teste. Não há editais de teste sobrando.

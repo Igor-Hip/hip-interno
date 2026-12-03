@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Erro, Esqueleto, Vazio } from "@/components/ui/estados";
 import { Input, NativeSelect } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EditorCampo, ValorCampo } from "./Campos";
 import {
   CAMPOS,
@@ -41,10 +42,14 @@ export function Grade({
   situacao,
   nivel,
   onAbrir,
+  selecionados,
+  onSelecionar,
 }: {
   situacao: "aberto" | "vencido";
   nivel: number;
   onAbrir: (e: Edital) => void;
+  selecionados: Set<string>;
+  onSelecionar: (ids: string[], marcar: boolean) => void;
 }) {
   const { data: listas } = useListas();
   const { data: regras = [] } = useRegras();
@@ -78,6 +83,10 @@ export function Grade({
   const colunas = CAMPOS.filter((c) => !c.extra || extras.includes(c.chave));
   const total = consulta.data?.total ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+
+  const idsPagina = (consulta.data?.linhas ?? []).map((e) => e.id);
+  const marcadosNaPagina = idsPagina.filter((id) => selecionados.has(id)).length;
+  const paginaMarcada = !idsPagina.length || !marcadosNaPagina ? "nenhuma" : marcadosNaPagina === idsPagina.length ? "todas" : "algumas";
 
   const ordenar = (campo: string) =>
     setF((x) => ({ ...x, pagina: 0, ordem: { campo, asc: x.ordem.campo === campo ? !x.ordem.asc : true } }));
@@ -139,8 +148,15 @@ export function Grade({
             <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
               <thead className="sticky top-0 z-20 bg-surface-2 text-left text-xs font-semibold text-muted-foreground">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-30 w-12 border-b border-border bg-surface-2 px-2 py-2.5">
-                    <span className="sr-only">Abrir</span>
+                  <th scope="col" className="sticky left-0 z-30 w-[84px] border-b border-border bg-surface-2 px-2 py-2.5">
+                    <span className="flex items-center gap-2">
+                      <Checkbox
+                        aria-label="Selecionar esta página"
+                        checked={paginaMarcada === "todas" ? true : paginaMarcada === "algumas" ? "indeterminate" : false}
+                        onCheckedChange={(v) => onSelecionar(idsPagina, v === true)}
+                      />
+                      {selecionados.size ? <span className="tabular-nums">{selecionados.size}</span> : null}
+                    </span>
                   </th>
                   {colunas.map((c) => (
                     <th
@@ -174,6 +190,12 @@ export function Grade({
                   : consulta.data!.linhas.map((e) => (
                       <tr key={e.id} className="group">
                         <td className="sticky left-0 z-10 border-b border-border bg-surface px-2 py-1.5 group-hover:bg-surface-2">
+                          <span className="flex items-center gap-1">
+                          <Checkbox
+                            aria-label={`Selecionar ${e.titulo}`}
+                            checked={selecionados.has(e.id)}
+                            onCheckedChange={(v) => onSelecionar([e.id], v === true)}
+                          />
                           <button
                             type="button"
                             onClick={() => onAbrir(e)}
@@ -183,6 +205,7 @@ export function Grade({
                           >
                             {e.protegido ? <Lock className="size-4" /> : <Maximize2 className="size-4" />}
                           </button>
+                          </span>
                         </td>
                         {colunas.map((c) => (
                           <Celula key={c.chave} campo={c} e={e} editavel={nivel >= 2 && (!e.protegido || nivel >= 3)} regras={regras} />

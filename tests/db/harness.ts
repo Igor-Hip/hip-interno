@@ -1,6 +1,7 @@
 // Banco Postgres em memória (PGlite) com um "auth" mínimo igual ao do Supabase,
 // para testar as políticas RLS sem Docker.
 import { PGlite, type Transaction } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
@@ -67,7 +68,7 @@ export const USER: Record<Login, string> = {
 };
 
 export async function criarBanco(): Promise<PGlite> {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pg_trgm } });
   await db.exec(AUTH_STUB);
   await db.exec(SEM_PRIVILEGIOS_PADRAO);
   const dir = path.join(RAIZ, "supabase/migrations");

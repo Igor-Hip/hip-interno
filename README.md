@@ -16,7 +16,8 @@ Aplicação web única da HIP Global: Kanban das equipes com a esteira de aprova
 | 3 | Espaços das equipes: avisos, indicadores e metas, quadro, ferramentas montáveis | **pronta** |
 | 4 | Manuais (arquivos anexados, versões, favoritos, "Li e entendi") | **pronta** |
 | 5 | Planilha Mãe (núcleo): editais, abas, formulário rápido, edição na grade, listas e regras, cores de prazo, situação e job diário | **pronta** |
-| 6–8 | Importação/exportação de CSV e duplicados, Looker, migração | aguarda `reference/csv/` e os vocabulários da plataforma |
+| 6 | Importação e exportação de CSV, duplicados, desfazer lote, mapeamentos e perfis | **pronta** (mapeamentos marcados como suposição aguardam a plataforma) |
+| 7–8 | Looker (`vw_clean_db`, CONVERT BRL) e migração da planilha | aguarda `reference/csv/` |
 
 ## Como rodar
 
@@ -135,6 +136,13 @@ Outros campos: `subitens` (itens fixos abaixo, como no Kanban), `itensDinamicos(
 - **Permissões:** nível da pessoa nos espaços onde a ferramenta está montada (`nivel_ferramenta('planilha-mae')`). Leitor vê; operador cria e edita; líder e acima editam linhas protegidas, excluem e mudam listas e regras.
 - **Listas e regras:** tabelas `listas` e `regras_preenchimento`. Nada de lista fixa no código. Regras: obrigatório, valor padrão, "precisa ser" e "não deveria ser", com condição opcional e gravidade erro/aviso.
 - **Campos tratados:** `trt_maior_valor`, `trt_moeda` e `trt_obs_incentivo` saem do parser de valor (`src/modules/planilha-mae/regras.ts`); `trt_categoria`, `trt_menor_data_deadline` e `trt_deadline_obs` são gerados pelo banco.
+
+### CSV
+
+- **Importar** (Planilha Mãe → Importar CSV, operador e acima): UTF-8 com ou sem BOM (ou Windows-1252), vírgula ou ponto e vírgula. Perfis reconhecidos pelo cabeçalho: "Plataforma HipGlobal" (23 colunas) e "Planilha Mãe" (16 colunas); outros vão para mapeamento manual com sugestão, que pode ser salvo por fonte. Pré-visualização com regras e duplicados antes de gravar; o lote é gravado numa transação (`importar_editais`) e pode ser desfeito por líder e acima (`desfazer_importacao`).
+- **Duplicados:** mesma URL normalizada (`chave_url`, igual a `chaveUrl` no navegador) ou título com similaridade ≥ 0,9 (pg_trgm) no mesmo hub. Vale no cadastro e na importação. Ações: Mesclar (o original manda; o candidato preenche vazios e soma listas), Manter os dois (o novo fica filho do original) e Descartar.
+- **Exportar** (líder e acima): perfil "Plataforma HipGlobal" = 23 colunas, UTF-8 com BOM, tudo entre aspas, LF, `|` nos multivalores, datas AAAA-MM-DD, números sem milhar, regiões expandidas em UFs, links do Drive convertidos para download direto. Validação antes de baixar; linhas com erro ficam de fora. Depois do download, pergunta se marca "Subiu no Site = Sim" (`marcar_subiu_no_site`). Lotes em `export_batches`.
+- **Mapeamentos** (`mapeamentos_plataforma`): lista interna → vocabulário da plataforma; sem linha, o valor vai como está. Os marcados como suposição precisam ser confirmados com a plataforma.
 
 ## Looker Studio
 

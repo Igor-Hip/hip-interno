@@ -69,3 +69,14 @@ describe("regras de preenchimento", () => {
     expect(c.problemas).toEqual([{ campo: "estados", mensagem: "Confira a UF", severidade: "aviso" }]);
   });
 });
+
+describe("mesclar duplicado", () => {
+  it("original manda; candidato preenche vazios e soma listas", async () => {
+    const { mesclarEditais } = await import("@/modules/planilha-mae/regras");
+    const m = mesclarEditais(
+      { titulo: "A", contato: null, categorias: ["Cultura"], deadline: null, prazo_continuo: true, situacao: "aberto" },
+      { titulo: "B", contato: "x@y.org", categorias: ["Cultura", "Esportes"], deadline: "2027-01-01", situacao: "vencido" },
+    );
+    expect(m).toEqual({ contato: "x@y.org", categorias: ["Cultura", "Esportes"] });
+  });
+});
