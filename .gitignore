@@ -8,3 +8,6 @@ dist
 supabase/.temp
 supabase/.branches
 coverage
+
+# Código de referência (repositórios externos)
+reference/kanban/

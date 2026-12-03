@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Manrope Variable"', "Inter", "system-ui", "sans-serif"],
-        display: ['"Plus Jakarta Sans Variable"', '"Manrope Variable"', "system-ui", "sans-serif"],
+        display: ['"Sora Variable"', '"Manrope Variable"', "system-ui", "sans-serif"],
       },
       colors: {
         background: hsl("--background"),

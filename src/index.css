@@ -1,5 +1,5 @@
 @import "@fontsource-variable/manrope";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/sora";
 
 @tailwind base;
 @tailwind components;
@@ -63,6 +63,7 @@
   h3,
   h4 {
     @apply font-display leading-tight;
+    letter-spacing: -0.02em; /* igual ao Kanban de referência */
   }
   :focus-visible {
     outline: 2px solid var(--hip-blue-600);
@@ -86,7 +87,7 @@
     font-variant-numeric: tabular-nums;
   }
   .menu-gradiente {
-    background: linear-gradient(180deg, var(--hip-navy-900) 0%, var(--hip-navy-950) 100%);
+    background: linear-gradient(180deg, #0c2352 0%, #051638 100%); /* = --gradient-sidebar do Kanban */
   }
   .marca-gradiente {
     background:

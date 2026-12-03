@@ -35,7 +35,7 @@ Defina como variáveis CSS (HSL no Tailwind/shadcn) e exponha como `--hip-*`.
 | `--hip-cyan-500` | `#29B8D9` | **destaque**: realces de título, indicadores, ícones ativos (logo `#29BAD9`, interface `#29B6D8`) |
 | `--hip-cyan-100` | `#CFF2FF` | fundo da opção ativa em seletores segmentados e de selos suaves (medido) |
 
-Gradiente do **menu lateral**: vertical, `#091F49` no topo para `#06173B` embaixo. Gradiente do **painel de marca do login**: `linear-gradient(160deg, #0A214E 0%, #081C44 55%, #112A5E 100%)`, com brilhos radiais sutis em ciano a 10–15% de opacidade.
+Gradiente do **menu lateral**: vertical, `#0C2352` no topo para `#051638` embaixo (confirmado no Kanban: `oklch(0.27 0.09 262)` → `oklch(0.21 0.07 262)`; a medição por pixel dava `#091F49` → `#06173B`). Gradiente do **painel de marca do login**: `linear-gradient(160deg, #0A214E 0%, #081C44 55%, #112A5E 100%)`, com brilhos radiais sutis em ciano a 10–15% de opacidade.
 
 ### Neutros
 
@@ -74,8 +74,8 @@ Bianca = roxo `#8A67D0` · Cristian = azul `#3F78CC` · Igor = laranja-pêssego 
 
 ## 4. Tipografia
 
-- **Títulos:** sans geométrica, peso 600–700 (na tela de login lembra Sora ou Plus Jakarta Sans). **Confirme no CSS do Kanban.**
-- **Corpo e interface:** sans humanista legível (lembra Manrope). **Confirme no Kanban.** Fallback: `Inter, system-ui, sans-serif`.
+- **Títulos:** **Sora**, peso 500–700, `letter-spacing: -0.02em` (confirmado no `styles.css` do Kanban).
+- **Corpo e interface:** **Manrope**, pesos 400–700 (confirmado no Kanban). Fallback: `Inter, system-ui, sans-serif`.
 - Escala: 12 / 14 / 16 (base) / 18 / 20 / 24 / 32 / 44. Altura de linha 1,5 no corpo e 1,2 nos títulos.
 - Títulos de página em peso 700. A palavra-chave do título pode vir em `--hip-cyan-500`, como em "Cada equipe, **do seu jeito.**".
 - Rótulos de seção em caixa alta, `letter-spacing` 0.14em, 12 px, ciano (como "HUB PARA INCENTIVOS E PARCERIAS").

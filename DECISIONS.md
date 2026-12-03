@@ -26,7 +26,7 @@ Registro do que foi decidido sem consulta, para o Igor revisar. Cada item diz o 
 9. **Líder também é membro da equipe** no seed. Bia é coordenadora e líder de Administração e Comercial e de RH.
 10. **Auditoria por gatilho** em pessoas, equipes, membros, coordenação, acessos e hierarquia, mais as decisões de solicitação. Ninguém escreve direto no `audit_log`. Leitura: admin, direção, PM e coordenação.
 11. **Cores das equipes** (escolha minha, editáveis em Administração → Equipes): Tech `#234993`, Dados `#26B4D3`, Marketing `#F59E0B`, Adm. e Comercial `#34A853`, RH `#0F766E`. As cores por pessoa da direção vêm do DESIGN.md.
-12. **Tipografia:** Plus Jakarta Sans (títulos) e Manrope (corpo), empacotadas via `@fontsource` (sem depender do Google Fonts). Não foi possível conferir no CSS do Kanban porque `reference/kanban/` não existe.
+12. **Tipografia:** Sora (títulos) e Manrope (corpo), como no Kanban de referência, empacotadas via `@fontsource` (sem depender do Google Fonts). Corrigido em 03/12 após ler `reference/kanban/src/styles.css`; antes usava Plus Jakarta Sans por suposição.
 13. **Testes de RLS com PGlite** em vez de Supabase local, porque não há Docker nesta máquina. O "auth" do Supabase é simulado (`auth.users`, `auth.uid()`, papéis `anon`/`authenticated`).
 14. **Ferramentas por equipe:** na fase 0 a montagem é uma constante no código (Dados → Planilha Mãe). Na fase 3 vira a tabela `espaco_ferramentas`.
 15. **Notificações:** o sino conta solicitações de acesso pendentes para quem concede. As notificações do Kanban entram na fase 1.
