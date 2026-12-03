@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Loader2, Mail, Pencil, Phone } from "lucide-react";
+import { BookOpen, Camera, Loader2, Mail, Pencil, Phone, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { mensagemErro } from "@/lib/erros";
@@ -8,7 +8,12 @@ import { formatarData } from "@/lib/utils";
 import { CARGO_LABEL, SITUACAO_LABEL, type Pessoa } from "@/lib/dominio";
 import { useSessao } from "@/core/auth/AuthProvider";
 import { useCoordenadores, useEquipes, useHierarquia, useMembros, usePessoas, useAcessos, useRecarregarOrg } from "@/core/data/org";
-import { nivelEfetivo } from "@/core/permissoes";
+import { nivelEfetivo, podeGerirPessoa } from "@/core/permissoes";
+import { useMetricasPessoas, useSerieSemanal } from "@/core/data/metricas";
+import { calcularPeriodo, formatarPeriodo } from "@/lib/periodos";
+import { MiniBarras } from "@/components/ui/mini-barras";
+import { ListaManuais } from "@/modules/manuais/ListaManuais";
+import { filtrarPorEscopo, useManuais } from "@/modules/manuais/dados";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,17 +35,35 @@ function EditarContato({ pessoa, aberto, fechar }: { pessoa: Pessoa; aberto: boo
     foto_url: pessoa.foto_url ?? "",
   });
   const [salvando, setSalvando] = useState(false);
+  const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
     setSalvando(true);
+    let fotoUrl = f.foto_url.trim() || null;
+    if (arquivoFoto) {
+      if (arquivoFoto.size > 5 * 1024 * 1024) {
+        setSalvando(false);
+        toast.error("A foto passa de 5 MB.");
+        return;
+      }
+      const ext = arquivoFoto.type === "image/png" ? "png" : arquivoFoto.type === "image/webp" ? "webp" : "jpg";
+      const caminho = `${pessoa.id}/${Date.now()}.${ext}`;
+      const up = await supabase.storage.from("fotos").upload(caminho, arquivoFoto, { contentType: arquivoFoto.type });
+      if (up.error) {
+        setSalvando(false);
+        toast.error(`Não foi possível enviar a foto. ${mensagemErro(up.error)}`);
+        return;
+      }
+      fotoUrl = supabase.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+    }
     const { error } = await supabase
       .from("pessoas")
       .update({
         email_contato: f.email_contato.trim() || null,
         telefone: f.telefone.trim() || null,
         funcoes: f.funcoes.trim() || null,
-        foto_url: f.foto_url.trim() || null,
+        foto_url: fotoUrl,
         areas_atuacao: f.areas
           .split(",")
           .map((s) => s.trim())
@@ -81,9 +104,29 @@ function EditarContato({ pessoa, aberto, fechar }: { pessoa: Pessoa; aberto: boo
           <Campo id="p-areas" rotulo="Áreas de atuação" ajuda="Separe por vírgula.">
             <Input id="p-areas" value={f.areas} onChange={set("areas")} />
           </Campo>
-          <Campo id="p-foto" rotulo="Foto (URL)" ajuda="O envio de arquivo chega junto com o Storage, na fase 2.">
-            <Input id="p-foto" type="url" value={f.foto_url} onChange={set("foto_url")} />
-          </Campo>
+          <div className="flex items-center gap-4">
+            <Avatar
+              nome={pessoa.nome}
+              foto={arquivoFoto ? URL.createObjectURL(arquivoFoto) : f.foto_url || null}
+              cor={pessoa.cor}
+              tamanho={56}
+            />
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-field border border-border px-3 py-2 text-sm font-semibold hover:bg-surface-2">
+              <Camera className="size-4" /> {f.foto_url || arquivoFoto ? "Trocar foto" : "Enviar foto"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(e) => setArquivoFoto(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            {f.foto_url && !arquivoFoto ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setF((v) => ({ ...v, foto_url: "" }))}>
+                Remover
+              </Button>
+            ) : null}
+            <span className="text-xs text-muted-foreground">PNG, JPG ou WebP, até 5 MB.</span>
+          </div>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={fechar}>
               Cancelar
@@ -111,7 +154,7 @@ function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode
 export default function Pagina() {
   // rota "/perfil/*": vazio = meu perfil; "/perfil/<id>" = outra pessoa
   const alvoId = useParams()["*"]?.split("/")[0] || null;
-  const { pessoa: eu } = useSessao();
+  const { pessoa: eu, ctx } = useSessao();
   const [editando, setEditando] = useState(false);
 
   const pessoas = usePessoas();
@@ -160,29 +203,17 @@ export default function Pagina() {
           <Button variant="secondary" onClick={() => setEditando(true)}>
             <Pencil /> Editar perfil
           </Button>
+        ) : podeGerirPessoa(ctx, p.id, membros.data!) ? (
+          <Button variant="secondary" asChild>
+            <Link to="/admin/acessos?aba=pessoas">
+              <Settings /> Cargo, equipe e líder
+            </Link>
+          </Button>
         ) : null}
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Atividade da semana</CardTitle>
-            <CardDescription>
-              Tarefas incluídas nesta semana, atribuídas, concluídas, em atraso e enviadas para aprovação. Chega com o
-              Kanban (fase 1) e o Acompanhamento (fase 2).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {["Tarefas incluídas nesta semana", "Atribuídas", "Concluídas"].map((t, i) => (
-                <div key={t} className={i === 0 ? "rounded-card bg-accent-soft p-4" : "rounded-card bg-surface-2 p-4"}>
-                  <p className="num font-display text-[32px] font-bold text-muted-foreground">—</p>
-                  <p className="text-xs font-semibold text-muted-foreground">{t}</p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <AtividadeSemana pessoaId={p.id} proprio={proprio} />
 
         <Card>
           <CardHeader>
@@ -253,9 +284,98 @@ export default function Pagina() {
             </CardContent>
           </Card>
         ) : null}
+
+        {proprio ? <ManuaisGerais /> : null}
       </div>
 
       {proprio ? <EditarContato key={String(editando)} pessoa={p} aberto={editando} fechar={() => setEditando(false)} /> : null}
     </div>
+  );
+}
+
+const fmtSemana = (iso: string) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+
+/** Cartões da semana (segunda a domingo) e histórico de 8 semanas. A RLS decide quem vê. */
+function AtividadeSemana({ pessoaId, proprio }: { pessoaId: string; proprio: boolean }) {
+  const semana = calcularPeriodo("semana");
+  const metricas = useMetricasPessoas(semana, [pessoaId]);
+  const serie = useSerieSemanal(pessoaId, 8);
+  const m = metricas.data?.[0];
+
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader>
+        <CardTitle>Atividade da semana</CardTitle>
+        <CardDescription>
+          {formatarPeriodo(semana)}.{" "}
+          {proprio ? "Só você e a liderança que te acompanha veem estes números." : "Visível para a pessoa e para a liderança que a acompanha."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {metricas.isLoading ? (
+          <Carregando linhas={2} />
+        ) : !m ? (
+          <p className="text-sm text-muted-foreground">
+            As métricas desta pessoa são visíveis só para ela e para a liderança que a acompanha.
+          </p>
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="col-span-2 rounded-card bg-accent-soft p-4 sm:col-span-1">
+                <p className="num font-display text-[40px] font-bold leading-none text-accent-foreground">{m.incluidas}</p>
+                <p className="mt-1 text-xs font-semibold text-accent-foreground">Tarefas incluídas nesta semana</p>
+              </div>
+              {(
+                [
+                  ["Atribuídas", m.atribuidas],
+                  ["Concluídas", m.concluidas],
+                  ["Em atraso agora", m.em_atraso],
+                  ["Enviadas para aprovação", m.enviadas],
+                ] as const
+              ).map(([rotulo, valor]) => (
+                <div key={rotulo} className="rounded-card bg-surface-2 p-4">
+                  <p className={`num font-display text-[28px] font-bold leading-none ${rotulo === "Em atraso agora" && valor > 0 ? "text-ink-danger" : ""}`}>
+                    {valor}
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-muted-foreground">{rotulo}</p>
+                </div>
+              ))}
+            </div>
+            {serie.data?.length ? (
+              <div>
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">Tarefas incluídas por semana (últimas 8)</p>
+                <MiniBarras
+                  rotulo="Tarefas incluídas por semana, últimas 8 semanas"
+                  pontos={serie.data.map((s, i) => ({
+                    rotulo: fmtSemana(s.semana),
+                    valor: s.incluidas,
+                    destaque: i === serie.data!.length - 1,
+                  }))}
+                />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ManuaisGerais() {
+  const { data = [], isLoading } = useManuais();
+  return (
+    <Card className="lg:col-span-3">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <BookOpen className="size-5" /> Manuais gerais
+        </CardTitle>
+        <CardDescription>
+          Para todos os funcionários. Veja todos em <Link className="text-primary hover:underline" to="/manuais">Manuais</Link>.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? <Carregando linhas={2} /> : <ListaManuais manuais={filtrarPorEscopo(data, { geral: true })} vazio="Nenhum manual geral ainda." />}
+      </CardContent>
+    </Card>
   );
 }

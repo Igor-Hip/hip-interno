@@ -6,7 +6,7 @@ Registro do que foi decidido sem consulta, para o Igor revisar. Cada item diz o 
 
 | # | Ponto | Decisão adotada | Onde mudar |
 |---|---|---|---|
-| 2 | Semana de acompanhamento | Segunda a domingo, `America/Sao_Paulo` | fase 2 |
+| 2 | Semana de acompanhamento | Segunda a domingo, `America/Sao_Paulo` | `src/lib/periodos.ts` e funções SQL de métricas |
 | 3 | Quem vê métricas de uma pessoa | A própria pessoa, direção, PM e coordenadores das equipes dela. Admin técnico **não** vê. | `public.acompanha()` |
 | 4 | Quem concede acesso | Diretor, PM e admin em qualquer equipe; coordenador só nas que coordena | `public.pode_conceder()` |
 | 5 | Padrão ao entrar numa equipe | Operador nela, sem acesso nas demais | `aprovar_solicitacao()` e Administração → Equipes |
@@ -28,7 +28,7 @@ Registro do que foi decidido sem consulta, para o Igor revisar. Cada item diz o 
 11. **Cores das equipes** (escolha minha, editáveis em Administração → Equipes): Tech `#234993`, Dados `#26B4D3`, Marketing `#F59E0B`, Adm. e Comercial `#34A853`, RH `#0F766E`. As cores por pessoa da direção vêm do DESIGN.md.
 12. **Tipografia:** Sora (títulos) e Manrope (corpo), como no Kanban de referência, empacotadas via `@fontsource` (sem depender do Google Fonts). Corrigido em 03/12 após ler `reference/kanban/src/styles.css`; antes usava Plus Jakarta Sans por suposição.
 13. **Testes de RLS com PGlite** em vez de Supabase local, porque não há Docker nesta máquina. O "auth" do Supabase é simulado (`auth.users`, `auth.uid()`, papéis `anon`/`authenticated`).
-14. **Ferramentas por equipe:** na fase 0 a montagem é uma constante no código (Dados → Planilha Mãe). Na fase 3 vira a tabela `espaco_ferramentas`.
+14. **Ferramentas por equipe:** viraram a tabela `espaco_ferramentas` na fase 3.
 15. **Notificações:** o sino mostra as notificações do Kanban (tabela `notificacoes`, só as próprias) e, para quem concede acesso, as solicitações pendentes.
 
 ## O que falta da parte do Igor
@@ -55,3 +55,32 @@ Decidido com o Igor em 03/12: na esteira decidem **direção (Bianca) e PM (Cris
 13. **Comentários** na tarefa (novidade em relação ao Kanban antigo). Cada um apaga só os próprios.
 14. **Analytics** usa os eventos (não o estado atual das tarefas), filtrável por equipe e por 7, 30 ou 90 dias, com tabela por equipe e por pessoa ao lado dos gráficos. O pacote de gráficos (recharts) só é baixado por quem abre o Analytics.
 15. **Tempo real:** o quadro, as subtarefas e as notificações se atualizam sozinhos (Supabase Realtime, com a RLS filtrando).
+
+## Fases 2 a 4 — Perfis, Acompanhamento, espaços e manuais
+
+Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os espaços"); manuais só por **arquivo anexado** (a HIP já tem os arquivos), por **coordenação em diante**; equipes com **indicadores de entrega do Kanban e metas** definidas pela coordenação em diante.
+
+**Perfis e Acompanhamento (fase 2)**
+
+1. **Métricas calculadas no banco** por funções que só devolvem quem a pessoa logada acompanha (`acompanha()`): a própria pessoa, direção e PM (todos), coordenador (membros das equipes que coordena). Admin vê só as próprias. Definições no README.
+2. **"Concluídas" conta para o responsável** do cartão (sem responsável, para quem moveu). "Em atraso" é uma foto de agora, não do período.
+3. **Foto de perfil por envio de arquivo** (bucket público `fotos`, até 5 MB, PNG/JPG/WebP, cada pessoa só grava na própria pasta; coordenação pode trocar a de quem gere). O link fica público para o `<img>` funcionar sem login extra; não há dado sensível na foto.
+4. **Organograma** em Geral → Organograma, gerado do "líder direto" de cada pessoa; quem não tem líder aparece num bloco à parte.
+5. **Acompanhamento**: filtros de equipe, pessoa e período (semana atual, passada, 30 dias, personalizado); tendência compara com o período anterior de mesma duração; exporta CSV (UTF-8 com BOM). Cada abertura grava uma linha no `audit_log`. Os gráficos por equipe usam azul e ciano (paleta validada para daltonismo) em vez das cores das equipes, que falham nesse teste.
+
+**Espaços das equipes (fase 3)**
+
+6. Abas do espaço: **Visão geral** (avisos, membros, responsáveis), **Indicadores e metas**, **Quadro**, **Ferramentas**, **Manuais**.
+7. **Avisos**: líder e acima publicam, fixam e apagam; quem tem acesso lê.
+8. **Indicadores de entrega** vêm do quadro da equipe: criadas, concluídas, entregues no prazo, taxa de conclusão, em atraso, em aberto e aprovadas pela diretoria, com período escolhido e gráfico das últimas 8 semanas. Qualquer pessoa com acesso à equipe vê (são números da equipe, não por pessoa).
+9. **Metas**: coordenação da equipe, direção, PM e admin criam, editam, arquivam e excluem (mesma regra de quem concede acesso). Cada meta escolhe um indicador, um alvo e um período (semanal, mensal, trimestral ou datas fixas) e mostra "Atingida", "No ritmo", "Abaixo do ritmo", "Não atingida" ou, para atraso, "Acima do limite".
+10. **Ferramentas montáveis**: o registro fica no código (`src/core/ferramentas.ts`); a coordenação monta e desmonta no espaço. Dados começa com Planilha Mãe e Importador de CSV. O menu da Planilha Mãe ainda usa o nível em Dados; passa a seguir as montagens quando a ferramenta existir (fase 5).
+
+**Manuais (fase 4)**
+
+11. **Manual = arquivo anexado** (PDF, Word, planilha etc., até 50 MB, bucket privado `manuais`, aberto por link temporário). Sem editor de texto rico nem link externo, conforme o pedido. Também não gerei os manuais-exemplo sobre o sistema que o prompt sugeria: vocês já têm os arquivos.
+12. **Quem anexa e edita**: coordenação, PM, direção e admin. Coordenador só põe manual no espaço das equipes que coordena.
+13. **Escopos** (um manual pode ter vários): geral (todos, e aparece em "Meu perfil"), equipe (quem tem acesso à equipe) e ferramenta (quem tem acesso a um espaço que monta a ferramenta).
+14. **Situação**: rascunho e arquivado só aparecem para quem edita manuais.
+15. **Versões**: trocar o arquivo cria nova versão; as anteriores ficam no histórico e podem ser restauradas (vira uma versão nova).
+16. **Favoritos** por pessoa; **"Li e entendi"** para manuais obrigatórios, por versão (arquivo novo pede nova confirmação). Quem edita manuais vê quem confirmou.

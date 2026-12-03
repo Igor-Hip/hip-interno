@@ -11,10 +11,10 @@ Aplicação web única da HIP Global: Kanban das equipes com a esteira de aprova
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Base: login Usuário/Senha + Solicitar acesso, registro de módulos e menu, papéis, hierarquia, níveis por equipe, tela de Acessos, seed do organograma | **pronta** |
-| 1 | Kanban portado da referência, esteira, colaborações, eventos, Analytics | aguarda `reference/kanban/` |
-| 2 | Perfis com métricas e Acompanhamento | — |
-| 3 | Abas por equipe com ferramentas montáveis | base pronta na fase 0 |
-| 4 | Manuais | — |
+| 1 | Kanban portado da referência, esteira, colaborações, eventos, Analytics | **pronta** |
+| 2 | Perfis com métricas, organograma e Acompanhamento | **pronta** |
+| 3 | Espaços das equipes: avisos, indicadores e metas, quadro, ferramentas montáveis | **pronta** |
+| 4 | Manuais (arquivos anexados, versões, favoritos, "Li e entendi") | **pronta** |
 | 5–8 | Planilha Mãe, CSV, Looker, migração | aguarda `reference/csv/` |
 
 ## Como rodar
@@ -132,7 +132,32 @@ Chega na fase 7 (view `vw_clean_db` e papel somente leitura). A conexão será d
 
 ## Definições das métricas
 
-Chegam com o Kanban (fase 1) e o Acompanhamento (fase 2). Semana: segunda a domingo, fuso `America/Sao_Paulo`.
+Todas saem da tabela `eventos_atividade` (gravada pelo banco) ou do estado atual das tarefas. Semana: segunda a domingo, fuso `America/Sao_Paulo`. Funções: `metricas_pessoas`, `serie_semanal`, `resumo_esteira`, `indicadores_equipe`, `serie_equipe`.
+
+**Por pessoa** (perfil e Acompanhamento; vê a própria pessoa, direção, PM e os coordenadores das equipes dela):
+
+| Métrica | Definição |
+|---|---|
+| Tarefas incluídas | Cartões criados pela pessoa no período (evento `tarefa_criada`). Indicador principal. |
+| Atribuídas | Vezes em que um cartão passou a ter a pessoa como responsável no período. |
+| Concluídas | Cartões que entraram numa coluna marcada como concluída no período e cujo responsável é a pessoa (sem responsável, conta para quem moveu). |
+| Em atraso | Agora: cartões com a pessoa como responsável, prazo antes de hoje e não concluídos. |
+| Enviadas para aprovação | Solicitações enviadas à esteira pela pessoa no período. |
+| Tendência | Tarefas incluídas comparadas ao período anterior de mesma duração (↑ ↓ →). |
+
+**Por equipe** (espaço da equipe; vê quem tem acesso a ela). Contam só os cartões do quadro da equipe:
+
+| Indicador | Definição |
+|---|---|
+| Criadas | Cartões criados no período. |
+| Concluídas | Cartões com data de conclusão no período. |
+| Entregues no prazo | Das concluídas que tinham prazo, % concluídas até o dia do prazo. |
+| Taxa de conclusão | Concluídas ÷ criadas no período. |
+| Em atraso / Em aberto | Agora: não concluídas com prazo vencido / todas as não concluídas. |
+| Aprovadas pela diretoria | Aprovações e decisões da esteira no período. |
+| Tempo médio na esteira | Média entre envio e decisão das solicitações decididas no período (Acompanhamento). |
+
+**Metas** (coordenação e acima definem no espaço da equipe): escolhem um indicador, um alvo e um período (semana, mês, trimestre ou datas). Metas de quantidade mostram "No ritmo" quando o valor acompanha a fração do período já decorrida; "Em atraso" é meta de máximo.
 
 ## Estrutura
 

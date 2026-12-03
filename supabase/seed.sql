@@ -65,3 +65,9 @@ insert into public.hierarquia (pessoa_id, tipo, superior_id) values
   ('00000000-0000-4000-a000-000000000008', 'lider_direto', '00000000-0000-4000-a000-000000000007'), -- Giovana → Caio
   ('00000000-0000-4000-a000-000000000008', 'coordenador',  '00000000-0000-4000-a000-000000000003')  -- Giovana → Igor
 on conflict do nothing;
+
+-- Ferramentas montadas: Dados começa com a Planilha Mãe e o importador de CSV.
+insert into public.espaco_ferramentas (equipe_id, ferramenta, ordem) values
+  ('00000000-0000-4000-b000-000000000002', 'planilha-mae', 0),
+  ('00000000-0000-4000-b000-000000000002', 'importador-csv', 1)
+on conflict do nothing;
