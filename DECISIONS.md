@@ -29,11 +29,29 @@ Registro do que foi decidido sem consulta, para o Igor revisar. Cada item diz o 
 12. **Tipografia:** Sora (títulos) e Manrope (corpo), como no Kanban de referência, empacotadas via `@fontsource` (sem depender do Google Fonts). Corrigido em 03/12 após ler `reference/kanban/src/styles.css`; antes usava Plus Jakarta Sans por suposição.
 13. **Testes de RLS com PGlite** em vez de Supabase local, porque não há Docker nesta máquina. O "auth" do Supabase é simulado (`auth.users`, `auth.uid()`, papéis `anon`/`authenticated`).
 14. **Ferramentas por equipe:** na fase 0 a montagem é uma constante no código (Dados → Planilha Mãe). Na fase 3 vira a tabela `espaco_ferramentas`.
-15. **Notificações:** o sino conta solicitações de acesso pendentes para quem concede. As notificações do Kanban entram na fase 1.
+15. **Notificações:** o sino mostra as notificações do Kanban (tabela `notificacoes`, só as próprias) e, para quem concede acesso, as solicitações pendentes.
 
 ## O que falta da parte do Igor
 
-- `reference/kanban/`: código do Kanban (export do Lovable para o GitHub). Sem ele, a fase 1 seria uma reconstrução a partir da descrição, e os tokens do DESIGN.md não podem ser conferidos.
 - `reference/csv/`: CSVs das abas da planilha e o CSV de exemplo da plataforma (fases 5 a 8).
 - Vocabulários aceitos pela plataforma (ponto 1 do prompt).
-- Acesso ao repositório `Igor-Hip/hip-interno` (o push daqui falhou: veja o resumo da entrega).
+
+## Fase 1 — Kanban
+
+Decidido com o Igor em 03/12: na esteira decidem **direção (Bianca) e PM (Cristian)**; coordenadores **veem a fila toda** sem decidir; os demais (inclusive admin) veem só o que enviaram. Analytics: direção e PM veem todas as equipes, coordenador só as que coordena, admin técnico não vê. O Kanban de referência não tinha tarefas reais, então os quadros começam vazios.
+
+1. **Quadro padrão por gatilho.** Toda equipe (inclusive as criadas depois) nasce com as colunas A fazer, Em andamento, Revisão e Concluído (esta marcada como concluída) e as prioridades Baixa, Média, Alta e Urgente, com as cores do Kanban de referência.
+2. **Quem faz o quê no quadro** segue o nível na equipe: leitor vê e comenta; operador cria, edita, move e exclui tarefas; gestão (líder com cargo de líder, coordenação, direção, PM, admin) também personaliza colunas, prioridades e "mover para concluída ao aprovar". Nome e cor da equipe só mudam por quem concede acesso nela (o líder vê o aviso na aba Equipe do "Personalizar quadro").
+3. **Campos protegidos.** Situação de aprovação, autor, equipe e colaboração só mudam pelas funções do banco (`decidir_aprovacao`, `decidir_colaboracao`). A coluna precisa ser do quadro da própria equipe. Entrar numa coluna concluída grava `concluida_em`; sair dela apaga.
+4. **Excluir coluna** leva as tarefas para a primeira coluna não concluída restante; o quadro nunca fica sem coluna. (No Kanban antigo as tarefas ficavam "sem coluna".)
+5. **Esteira com dois tipos:** *Aprovação* (aprovar, reprovar ou pedir ajustes) e *Decisão* (escolher uma de 2 a 6 opções). O envio tem contexto, urgência, "precisa até" e anexos (bucket privado `anexos`, até 20 MB por arquivo, aberto por link temporário de 5 min). Reprovar e pedir ajustes exigem parecer. Nada é apagado: decisões viram histórico. Uma tarefa só pode ter uma solicitação pendente por vez.
+6. **Ordem da fila:** urgência (urgente → baixa) e, dentro dela, a mais antiga primeiro. O Kanban antigo usava só a ordem de chegada.
+7. **Retrato da tarefa na solicitação.** Aprovações e colaborações guardam o título (e a equipe) no envio, porque quem vê a esteira ou recebe um pedido nem sempre tem acesso à equipe da tarefa. O link "abrir tarefa" só aparece para quem tem acesso.
+8. **Colaboração:** quem decide é o líder ou a coordenação da equipe convidada (nível gestão nela). Aceita, a tarefa aparece no quadro convidado, onde operadores editam tudo menos a coluna, a prioridade e a exclusão (são do quadro dono). No quadro convidado o cartão fica na coluna de mesmo nome, ou na concluída se já estiver concluída, ou na primeira.
+9. **Eventos de atividade** são gravados pelo banco (criação, atribuição, movimento, conclusão, edição, subtarefas, comentários, esteira, colaborações) e ninguém escreve direto. A pessoa vê os próprios; direção e PM veem todos; coordenador vê os das equipes que coordena. Admin não vê os dos outros. O evento de uma tarefa colaborativa conta para a equipe dona.
+10. **Notificações** (gravadas pelo banco, nunca pelo cliente): tarefa atribuída, comentário (para responsável e autor), nova solicitação na esteira (direção e PM), decisão (para quem enviou), pedido e resposta de colaboração. Ninguém é notificado da própria ação.
+11. **Prazo no cartão** usa as cores da Planilha Mãe com texto e ícone: vencido vermelho, menos de 7 dias laranja, 7 a 30 amarelo, mais de 30 verde; "hoje" ainda está no prazo. Tarefa concluída fica neutra.
+12. **Mover por teclado:** com o cartão focado, Alt + ← / → muda de coluna; Enter abre.
+13. **Comentários** na tarefa (novidade em relação ao Kanban antigo). Cada um apaga só os próprios.
+14. **Analytics** usa os eventos (não o estado atual das tarefas), filtrável por equipe e por 7, 30 ou 90 dias, com tabela por equipe e por pessoa ao lado dos gráficos. O pacote de gráficos (recharts) só é baixado por quem abre o Analytics.
+15. **Tempo real:** o quadro, as subtarefas e as notificações se atualizam sozinhos (Supabase Realtime, com a RLS filtrando).

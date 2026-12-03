@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NaoEncontrado, SemAcesso } from "@/pages/Estados";
 import { ChipNivel } from "@/modules/admin-acessos/ChipNivel";
+import { QuadroEquipe } from "@/modules/kanban/Quadro";
 
 // Ferramentas montadas em cada espaço. Na fase 3 isto vira a tabela espaco_ferramentas.
 const FERRAMENTAS: Record<string, { label: string; rota: string; icone: typeof Sheet; descricao: string }[]> = {
@@ -135,7 +136,7 @@ export default function Pagina() {
         </TabsContent>
 
         <TabsContent value="quadro">
-          <Vazio titulo="O quadro da equipe chega com o Kanban (fase 1)." icone={<KanbanSquare className="size-8" />} />
+          <QuadroEquipe equipeId={equipe.id} />
         </TabsContent>
 
         <TabsContent value="ferramentas">

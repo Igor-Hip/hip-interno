@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { BarChart3, CheckCheck, Handshake, KanbanSquare, LayoutGrid } from "lucide-react";
 import type { ModuleManifest } from "@/core/modules/types";
+import { CARGOS_LIDERANCA } from "@/lib/dominio";
 
 const manifest: ModuleManifest = {
   id: "kanban",
@@ -16,7 +17,8 @@ const manifest: ModuleManifest = {
     { id: "kanban-quadro", label: "Quadro", rota: "/kanban/quadro", icone: LayoutGrid },
     { id: "kanban-colaboracoes", label: "Colaborações", rota: "/kanban/colaboracoes", icone: Handshake },
     { id: "kanban-aprovacoes", label: "Aprovações", rota: "/kanban/aprovacoes", icone: CheckCheck },
-    { id: "kanban-analytics", label: "Analytics", rota: "/kanban/analytics", icone: BarChart3 },
+    // Analytics: direção e PM (todas as equipes) e coordenação (só as suas). Admin não vê.
+    { id: "kanban-analytics", label: "Analytics", rota: "/kanban/analytics", icone: BarChart3, visivel: { cargos: CARGOS_LIDERANCA } },
   ],
 };
 export default manifest;

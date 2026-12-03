@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { Bell, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Outlet, useLocation } from "react-router-dom";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSessao } from "@/core/auth/AuthProvider";
-import { podeConcederAlgum } from "@/core/modules/visibilidade";
-import { useSolicitacoes } from "@/core/data/org";
+import { Notificacoes } from "./Notificacoes";
 import { Sidebar } from "./Sidebar";
 
 const CHAVE_RECOLHIDO = "hip.menu.recolhido";
@@ -15,29 +13,6 @@ function lerRecolhido(): boolean {
   } catch {
     return false;
   }
-}
-
-function Notificacoes() {
-  const { ctx } = useSessao();
-  const concede = podeConcederAlgum(ctx);
-  const { data } = useSolicitacoes(concede);
-  const pendentes = concede ? (data ?? []).filter((s) => s.status === "pendente").length : 0;
-  const rotulo = pendentes > 0 ? `${pendentes} notificações: solicitações de acesso pendentes` : "Notificações";
-  return (
-    <Link
-      to={pendentes > 0 ? "/admin/acessos" : "#"}
-      aria-label={rotulo}
-      title={rotulo}
-      className="relative flex size-10 items-center justify-center rounded-field text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-    >
-      <Bell className="size-5" />
-      {pendentes > 0 ? (
-        <span className="num absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold text-white">
-          {pendentes}
-        </span>
-      ) : null}
-    </Link>
-  );
 }
 
 export function AppLayout() {
