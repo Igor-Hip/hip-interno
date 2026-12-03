@@ -13,6 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { CAMPOS, chavesPlanilha, NOME_LISTA, useListas, useRegras, type ItemLista, type NomeLista } from "./dados";
 import type { AcaoRegra, Regra } from "./regras";
 import { Mapeamentos, PerfisExportacao } from "./Mapeamentos";
+import { chavesCsv, useConfigDuplicados } from "./dadosCsv";
+import { SINAL_LABEL, type ConfigDuplicados, type Sinal } from "./duplicidade";
 
 const ACAO_LABEL: Record<AcaoRegra, string> = {
   obrigatorio: "é obrigatório",
@@ -30,6 +32,7 @@ export function ListasRegras({ podeEditar }: { podeEditar: boolean }) {
         <Regras podeEditar={podeEditar} />
         <Mapeamentos podeEditar={podeEditar} />
         <PerfisExportacao podeEditar={podeEditar} />
+        <ConfigDuplicadosCard podeEditar={podeEditar} />
       </div>
     </div>
   );
@@ -260,6 +263,77 @@ function Regras({ podeEditar }: { podeEditar: boolean }) {
             )}
           </ul>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Pesos e limites do detector de duplicados (gestão edita). */
+function ConfigDuplicadosCard({ podeEditar }: { podeEditar: boolean }) {
+  const qc = useQueryClient();
+  const { data, isLoading } = useConfigDuplicados();
+  const [rascunho, setRascunho] = useState<ConfigDuplicados | null>(null);
+  if (isLoading || !data) return <Carregando linhas={3} />;
+  const c = rascunho ?? data;
+  const numero = (v: string) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+
+  async function salvar() {
+    if (!rascunho) return;
+    if (rascunho.limite_aviso > rascunho.limite_alto) return toast.error("O limite de aviso deve ser menor que o de pontuação alta.");
+    const ok = await rodar(
+      supabase.from("config_duplicados").update({ pesos: rascunho.pesos, limite_aviso: rascunho.limite_aviso, limite_alto: rascunho.limite_alto }).eq("id", 1),
+    );
+    if (!ok) return;
+    toast.success("Detector atualizado.");
+    setRascunho(null);
+    await qc.invalidateQueries({ queryKey: chavesCsv.config });
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Detector de duplicados</CardTitle>
+        <CardDescription>
+          Cada sinal soma pontos (0 a 100). A partir do aviso, o sistema pede revisão; a partir do alto, só líder e acima confirmam que não é o mesmo.
+          Título e descrição somam proporcionalmente à semelhança.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(Object.keys(SINAL_LABEL) as Sinal[]).map((s) => (
+            <label key={s} className="space-y-1 text-sm">
+              <span className="text-muted-foreground">{SINAL_LABEL[s]}</span>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                disabled={!podeEditar}
+                value={c.pesos[s] ?? 0}
+                onChange={(e) => setRascunho({ ...c, pesos: { ...c.pesos, [s]: numero(e.target.value) } })}
+              />
+            </label>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="space-y-1 text-sm">
+            <span className="text-muted-foreground">Avisar a partir de</span>
+            <Input type="number" min={0} max={100} disabled={!podeEditar} value={c.limite_aviso} onChange={(e) => setRascunho({ ...c, limite_aviso: numero(e.target.value) })} />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="text-muted-foreground">Pontuação alta a partir de</span>
+            <Input type="number" min={0} max={100} disabled={!podeEditar} value={c.limite_alto} onChange={(e) => setRascunho({ ...c, limite_alto: numero(e.target.value) })} />
+          </label>
+        </div>
+        {podeEditar && rascunho ? (
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => void salvar()}>
+              Salvar
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setRascunho(null)}>
+              Cancelar
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

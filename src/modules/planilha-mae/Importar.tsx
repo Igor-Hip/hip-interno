@@ -20,19 +20,26 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SemAcesso } from "@/pages/Estados";
 import { baixarArquivo, decodificar, gerarCsv, lerCsv, normalizarCabecalho, type CsvLido } from "./csv";
 import { CAMPOS, chavesPlanilha, completarValores, prepararEdital, useListas, useRegras, valoresDe, type NovoEdital } from "./dados";
-import { chavesCsv, detectarDuplicados, useLotes, useMapeamentos, usePerfisImportacao, type Candidato, type LoteImportacao } from "./dadosCsv";
+import { chavesCsv, detectarDuplicados, itemDeteccao, useConfigDuplicados, useLotes, useMapeamentos, usePerfisImportacao, type LoteImportacao } from "./dadosCsv";
+import { ChipPontuacao, CompararComCadastrado, DialogoComparar } from "./Comparar";
+import { duplicadosNoArquivo, type NivelDup, type Sinais } from "./duplicidade";
 import { FormEdital } from "./FormEdital";
 import { COLUNAS_PLATAFORMA, converterLinha, reconhecerPerfil, type PerfilImport } from "./plataforma";
-import { avaliarRegras, chaveUrl } from "./regras";
+import { avaliarRegras } from "./regras";
 
 type Acao = "importar" | "duplicado" | "rejeitar";
+/** Possível duplicado: de um edital da base ou de uma linha anterior do próprio arquivo. */
+type DupPrevia = { pontos: number; nivel: NivelDup; sinais: Sinais; original_titulo: string } & (
+  | { origem: "base"; original_id: string }
+  | { origem: "arquivo"; linhaArquivo: number }
+);
 interface LinhaPrevia {
   n: number; // número da linha no arquivo (cabeçalho = 1)
   brutos: string[];
   edital: NovoEdital;
   erros: string[];
   avisos: string[];
-  dup: (Candidato & { linhaArquivo?: number }) | { motivo: "arquivo"; linhaArquivo: number; original_id?: undefined; original_titulo?: undefined; similaridade?: undefined } | null;
+  dup: DupPrevia | null;
   acao: Acao;
 }
 
@@ -55,6 +62,7 @@ export function Importar() {
   const { data: regras = [] } = useRegras();
   const { data: maps = [] } = useMapeamentos();
   const { data: perfisImp = [] } = usePerfisImportacao();
+  const { data: config } = useConfigDuplicados();
 
   const [arquivo, setArquivo] = useState<{ nome: string; csv: CsvLido } | null>(null);
   const [perfil, setPerfil] = useState<PerfilImport>("manual");
@@ -67,6 +75,7 @@ export function Importar() {
   const [processando, setProcessando] = useState(false);
   const [filtro, setFiltro] = useState<"todas" | "erros" | "avisos" | "duplicadas">("todas");
   const [corrigindo, setCorrigindo] = useState<LinhaPrevia | null>(null);
+  const [comparando, setComparando] = useState<LinhaPrevia | null>(null);
   const [relatorio, setRelatorio] = useState<{ lote: string; importadas: number; duplicadas: number; rejeitadas: LinhaPrevia[] } | null>(null);
 
   if (nivel < 2) return <SemAcesso />;
@@ -104,21 +113,20 @@ export function Importar() {
         const conv = converterLinha(brutos, destinos, { maps, listas, padroes: { hub: hub || null, fonte: fonte || null } });
         return { n: i + 2, brutos, ...avaliar(conv.edital, conv.avisos), dup: null, acao: "importar" };
       });
-      // Duplicados dentro do próprio arquivo.
-      const vistos = new Map<string, number>();
-      for (const l of linhas) {
-        const k = chaveUrl(l.edital.site);
-        if (!k) continue;
-        if (vistos.has(k)) l.dup = { motivo: "arquivo", linhaArquivo: vistos.get(k)! };
-        else vistos.set(k, l.n);
-      }
-      // Duplicados contra a base.
+      // Repetidos dentro do próprio arquivo (mesma pontuação do detector).
+      duplicadosNoArquivo(linhas.map((l) => l.edital), config).forEach((d, i) => {
+        if (!d) return;
+        const o = linhas[d.pos]!;
+        linhas[i]!.dup = { origem: "arquivo", linhaArquivo: o.n, original_titulo: o.edital.titulo ?? "", pontos: d.pontos, nivel: d.nivel, sinais: d.sinais };
+      });
+      // Contra a base: fica o candidato de maior pontuação.
       const candidatos = await detectarDuplicados(
-        linhas.filter((l) => !l.dup && (l.edital.site || l.edital.titulo)).map((l) => ({ idx: l.n, site: l.edital.site, titulo: l.edital.titulo, hub: l.edital.hub })),
+        linhas.filter((l) => l.edital.site || l.edital.titulo).map((l) => itemDeteccao(l.n, l.edital)),
       );
+      const porLinha = new Map(linhas.map((l) => [l.n, l]));
       for (const c of candidatos) {
-        const l = linhas.find((x) => x.n === c.idx);
-        if (l) l.dup = c;
+        const l = porLinha.get(c.idx);
+        if (l && (!l.dup || c.pontos > l.dup.pontos)) l.dup = { origem: "base", ...c };
       }
       for (const l of linhas) l.acao = l.erros.length ? "rejeitar" : l.dup ? "duplicado" : "importar";
       setPrevia(linhas);
@@ -134,14 +142,19 @@ export function Importar() {
     if (!previa || !arquivo) return;
     setProcessando(true);
     try {
-      const importar = previa.filter((l) => l.acao === "importar").map((l) => prepararEdital(l.edital));
+      const entram = previa.filter((l) => l.acao === "importar");
+      const importar = entram.map((l) => prepararEdital(l.edital));
+      const posicao = new Map(entram.map((l, i) => [l.n, i]));
       const duplicados = previa
         .filter((l) => l.acao === "duplicado")
         .map((l) => ({
           dados: prepararEdital(l.edital),
-          original_id: l.dup?.original_id ?? "",
-          motivo: l.dup?.motivo ?? "arquivo",
-          similaridade: l.dup?.similaridade ?? null,
+          original_id: l.dup?.origem === "base" ? l.dup.original_id : "",
+          // repetido do arquivo: liga à linha que entrou neste lote
+          original_pos: l.dup?.origem === "arquivo" ? (posicao.get(l.dup.linhaArquivo) ?? null) : null,
+          motivo: l.dup?.origem === "arquivo" ? "arquivo" : "pontuacao",
+          pontos: l.dup?.pontos ?? null,
+          sinais: l.dup?.sinais ?? null,
         }));
       const rejeitadas = previa.filter((l) => l.acao === "rejeitar");
       const rejeicoes = rejeitadas.map((l) => ({ linha: l.n, motivo: l.erros.join("; ") || "rejeitada na pré-visualização", valores: l.brutos }));
@@ -375,12 +388,18 @@ export function Importar() {
                               </p>
                             ))}
                             {l.dup ? (
-                              <p className="flex items-start gap-1 text-ink-info">
-                                <CopyCheck className="mt-px size-3.5 shrink-0" />
-                                {l.dup.motivo === "arquivo"
-                                  ? `mesmo site da linha ${l.dup.linhaArquivo} deste arquivo`
-                                  : `${l.dup.motivo === "url" ? "mesmo site de" : `título ${Math.round((l.dup.similaridade ?? 0) * 100)}% igual a`} "${l.dup.original_titulo}"`}
-                              </p>
+                              <div className="space-y-1">
+                                <ChipPontuacao pontos={l.dup.pontos} alto={l.dup.nivel === "alto"} />
+                                <p className="flex items-start gap-1 text-ink-info">
+                                  <CopyCheck className="mt-px size-3.5 shrink-0" />
+                                  <span>
+                                    {l.dup.origem === "arquivo" ? `parece a linha ${l.dup.linhaArquivo} deste arquivo` : "parece"}: "{l.dup.original_titulo}"{" "}
+                                    <button type="button" className="font-semibold text-primary underline" onClick={() => setComparando(l)}>
+                                      Comparar
+                                    </button>
+                                  </span>
+                                </p>
+                              </div>
                             ) : null}
                             {!l.erros.length && !l.avisos.length && !l.dup ? <span className="text-ink-success">ok</span> : null}
                           </td>
@@ -391,8 +410,8 @@ export function Importar() {
                               value={l.acao}
                               onChange={(e) => setPrevia((p) => p!.map((x) => (x.n === l.n ? { ...x, acao: e.target.value as Acao } : x)))}
                             >
-                              <option value="importar" disabled={l.erros.length > 0}>
-                                Importar
+                              <option value="importar" disabled={l.erros.length > 0 || (l.dup?.nivel === "alto" && nivel < 3)}>
+                                {l.dup ? "Importar (não é o mesmo)" : "Importar"}
                               </option>
                               <option value="duplicado" disabled={l.erros.length > 0}>
                                 Enviar para Duplicados
@@ -423,6 +442,18 @@ export function Importar() {
       )}
 
       <Lotes nivel={nivel} />
+
+      {comparando?.dup?.origem === "base" ? (
+        <CompararComCadastrado novo={comparando.edital} id={comparando.dup.original_id} rotuloA={`Linha ${comparando.n}`} onFechar={() => setComparando(null)} />
+      ) : comparando?.dup?.origem === "arquivo" ? (
+        <DialogoComparar
+          a={comparando.edital}
+          b={previa?.find((x) => x.n === (comparando.dup as { linhaArquivo: number }).linhaArquivo)?.edital ?? {}}
+          rotuloA={`Linha ${comparando.n}`}
+          rotuloB={`Linha ${comparando.dup.linhaArquivo}`}
+          onFechar={() => setComparando(null)}
+        />
+      ) : null}
 
       {corrigindo ? (
         <FormEdital

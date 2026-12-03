@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { Edital, NovoEdital } from "./dados";
 import type { Mapeamento, PerfilExportacao } from "./plataforma";
+import { CONFIG_PADRAO, type Comparavel, type ConfigDuplicados, type NivelDup, type Sinais } from "./duplicidade";
 
 async function lista<T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
   const { data, error } = await p;
@@ -15,7 +16,25 @@ export const chavesCsv = {
   perfisImp: ["perfis_importacao"] as const,
   lotes: ["import_batches"] as const,
   duplicados: ["editais_duplicados"] as const,
+  config: ["config_duplicados"] as const,
 };
+
+export const useConfigDuplicados = () =>
+  useQuery({
+    queryKey: chavesCsv.config,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("config_duplicados").select("*").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      return (data as ConfigDuplicados | null) ?? CONFIG_PADRAO;
+    },
+  });
+
+export async function buscarEdital(id: string): Promise<Edital | null> {
+  const { data, error } = await supabase.from("editais").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data as Edital | null;
+}
 
 export const useMapeamentos = () =>
   useQuery({
@@ -64,13 +83,18 @@ export interface Duplicado {
   id: string;
   dados: NovoEdital;
   original_id: string | null;
-  motivo: "url" | "titulo" | "arquivo" | "planilha";
+  /** candidato que já está na base (varredura); nulo = candidato novo guardado em "dados" */
+  candidato_id: string | null;
+  motivo: "url" | "titulo" | "arquivo" | "planilha" | "pontuacao" | "varredura";
   similaridade: number | null;
+  pontos: number | null;
+  sinais: Sinais | null;
   import_batch_id: string | null;
   decisao: string;
   criado_por: string | null;
   created_at: string;
   original: Edital | null;
+  candidato: Edital | null;
 }
 export const useDuplicados = () =>
   useQuery({
@@ -79,7 +103,7 @@ export const useDuplicados = () =>
       lista<Duplicado>(
         supabase
           .from("editais_duplicados")
-          .select("*, original:editais!editais_duplicados_original_id_fkey(*)")
+          .select("*, original:editais!editais_duplicados_original_id_fkey(*), candidato:editais!editais_duplicados_candidato_id_fkey(*)")
           .eq("decisao", "pendente")
           .order("created_at", { ascending: false })
           .limit(200),
@@ -90,12 +114,31 @@ export interface Candidato {
   idx: number;
   original_id: string;
   original_titulo: string;
-  motivo: "url" | "titulo";
-  similaridade: number;
+  pontos: number;
+  nivel: NivelDup;
+  sinais: Sinais;
 }
 
-/** Consulta o detector do banco em blocos (URL normalizada ou título ≥ 0,9 no mesmo hub). */
-export async function detectarDuplicados(itens: { idx: number; site: string; titulo: string; hub?: string | null }[]): Promise<Candidato[]> {
+export type ItemDeteccao = Comparavel & { idx: number; ignorar_id?: string | null };
+
+/** Monta o item do detector a partir de um edital (só os campos que pontuam). */
+export const itemDeteccao = (idx: number, e: Comparavel & { id?: string }, ignorar?: string | null): ItemDeteccao => ({
+  idx,
+  titulo: e.titulo,
+  site: e.site,
+  pdf_urls: e.pdf_urls ?? [],
+  contato: e.contato,
+  deadline: e.deadline,
+  prazo_continuo: e.prazo_continuo,
+  trt_maior_valor: e.trt_maior_valor,
+  valor_maximo: e.valor_maximo,
+  descricao: e.descricao,
+  hub: e.hub,
+  ignorar_id: ignorar ?? null,
+});
+
+/** Detector do banco, em blocos: pontuação por vários sinais (até 3 candidatos por item). */
+export async function detectarDuplicados(itens: ItemDeteccao[]): Promise<Candidato[]> {
   const saida: Candidato[] = [];
   for (let i = 0; i < itens.length; i += 200) {
     const { data, error } = await supabase.rpc("detectar_duplicados", { p_itens: itens.slice(i, i + 200) });

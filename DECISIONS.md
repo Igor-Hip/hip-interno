@@ -118,3 +118,23 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 - **Desfazer lote** apaga os editais do lote (inclusive edições feitas depois neles e os "mantidos" vindos dos duplicados do lote) e os candidatos pendentes. O lote continua no histórico como "desfeito".
 - **Codificação**: UTF-8 com ou sem BOM; se o arquivo não for UTF-8 válido, lemos como Windows-1252 (Excel antigo) e avisamos na tela.
 - **Teste no banco remoto** deixou um lote "zz.csv" desfeito no histórico (oculto por padrão) e um lote de exportação de teste. Não há editais de teste sobrando.
+
+## Detector de duplicados por pontuação (pedido do Igor, 03/12)
+
+- **Pontuação de 0 a 100 somando sinais**, igual no banco (`pontuar_duplicidade`) e no navegador (`pontuarPar`); um teste confere que os dois dão o mesmo número. Pesos padrão: título parecido 45, mesmo site 55 (ou só o mesmo domínio 10), mesmo PDF 50, contato 15, prazo igual 15 (até 3 dias, ou os dois contínuos, vale metade), mesmo valor 15, descrição parecida 15 e hub 5. Título e descrição pontuam conforme a semelhança: título de 50% a 90% parecido, descrição de 40% a 80%. Antes de comparar, o título perde acentos, maiúsculas e pontuação, então "Prêmio Cultura Viva - 2026" e "premio cultura viva 2026" ficam iguais.
+- **Limites**: a partir de 40 pontos o sistema avisa ("possível duplicado"); a partir de 70 é "muito provável". Pesos e limites ficam em Listas e regras → Detector de duplicados (líder e acima editam).
+- **Onde roda**:
+  - No cadastro.
+  - Na edição, quando muda título, site ou PDF.
+  - Na importação, contra a base e dentro do próprio arquivo.
+  - Pelo botão "Varrer a base" na aba Duplicados, que acha duplicatas que já estão na planilha, como as da carga inicial.
+- **Revisão**: o aviso mostra até 3 candidatos com a pontuação e o motivo, e um botão "Comparar" abre os dois lado a lado (verde = igual, azul = parecido). As opções são:
+  - Enviar para revisão (aba Duplicados).
+  - "Não é o mesmo", que grava o par em `pares_distintos` para não voltar a acusar.
+  - Voltar e revisar.
+- **Pontuação alta (≥ 70)**: operador não pode ignorar, só enviar para revisão; líder e acima confirmam que não é o mesmo. Isso é uma trava de tela, não de RLS. Duplicidade é qualidade de dado, não permissão, e o operador já pode inserir editais.
+- **Na aba Duplicados**:
+  - "Mesclar" no par vindo da varredura preenche o original e exclui o candidato.
+  - "Não é o mesmo" pode marcar "outro ciclo do mesmo edital", que liga o candidato ao original como filho. Antes, "manter os dois" sempre ligava; agora só liga quando essa opção é marcada.
+  - Candidato protegido só é excluído por líder e acima.
+- **Repetidos dentro do arquivo** ficam ligados à linha que entrou no mesmo lote, para aparecerem na comparação. Para não comparar tudo com tudo, só são pontuadas linhas que dividem o domínio do site ou 2 ou mais palavras do título; palavras comuns como "edital", "programa" e "prêmio" não contam.

@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, ChevronRight, CircleAlert, CopyCheck, Loader2, Lock, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, CircleAlert, Columns2, CopyCheck, Loader2, Lock, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { mensagemErro } from "@/lib/erros";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { EditorCampo } from "./Campos";
 import { campoPorChave, chavesPlanilha, completarValores, prepararEdital, useListas, useRegras, valoresDe, type Edital, type NovoEdital } from "./dados";
 import { avaliarRegras, interpretarValor } from "./regras";
-import { chavesCsv, detectarDuplicados, type Candidato } from "./dadosCsv";
+import { chavesCsv, detectarDuplicados, itemDeteccao, type Candidato } from "./dadosCsv";
+import { ChipPontuacao, CompararComCadastrado } from "./Comparar";
+import { SINAL_LABEL, type Sinal } from "./duplicidade";
 
 // Ordem do formulário rápido: obrigatórios e mais usados primeiro; o resto em "Mais detalhes".
 const PRINCIPAIS: (keyof Edital)[] = [
@@ -50,7 +52,8 @@ export function FormEdital({
   const [maisDetalhes, setMaisDetalhes] = useState(Boolean(edital));
   const [salvando, setSalvando] = useState(false);
   const [tentou, setTentou] = useState(false);
-  const [suspeita, setSuspeita] = useState<Candidato | null>(null);
+  const [suspeitas, setSuspeitas] = useState<Candidato[] | null>(null);
+  const [comparando, setComparando] = useState<Candidato | null>(null);
   const [f, setF] = useState<NovoEdital>(() =>
     edital
       ? { ...edital }
@@ -80,10 +83,20 @@ export function FormEdital({
 
   const dadosParaGravar = () => {
     const dados = prepararEdital(completarValores(valores));
-    const { id: _id, created_at: _c, updated_at: _u, situacao: _s, created_by: _cb, ...resto } = dados as Partial<Edital> & { chave_site?: string };
-    delete resto.chave_site; // coluna gerada pelo banco
+    const { id: _id, created_at: _c, updated_at: _u, situacao: _s, created_by: _cb, ...resto } = dados as Partial<Edital> & {
+      chave_site?: string;
+      titulo_norm?: string;
+      dominio?: string;
+    };
+    // colunas geradas pelo banco
+    delete resto.chave_site;
+    delete resto.titulo_norm;
+    delete resto.dominio;
     return resto;
   };
+
+  const alto = suspeitas?.some((s) => s.nivel === "alto") ?? false;
+  const podeIgnorar = !alto || nivel >= 3;
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -94,13 +107,18 @@ export function FormEdital({
       onFechar();
       return;
     }
-    if (!edital) {
-      // Detector de duplicados antes de cadastrar (5.4.5).
+    // Detector de duplicados por pontuação: no cadastro, e na edição quando muda o que identifica o edital.
+    const mudouIdentidade =
+      !edital ||
+      edital.titulo !== valores.titulo ||
+      (edital.site ?? "") !== (valores.site ?? "") ||
+      (edital.pdf_urls ?? []).join() !== (valores.pdf_urls ?? []).join();
+    if (mudouIdentidade) {
       setSalvando(true);
       try {
-        const [c] = await detectarDuplicados([{ idx: 0, site: valores.site, titulo: valores.titulo, hub: valores.hub }]);
-        if (c) {
-          setSuspeita(c);
+        const achados = await detectarDuplicados([itemDeteccao(0, prepararEdital(completarValores(valores)), edital?.id)]);
+        if (achados.length) {
+          setSuspeitas(achados);
           return;
         }
       } catch (erro) {
@@ -114,29 +132,36 @@ export function FormEdital({
   }
 
   async function enviarParaDuplicados() {
-    if (!suspeita) return;
+    const s = suspeitas?.[0];
+    if (!s) return;
     setSalvando(true);
     const { error } = await supabase.from("editais_duplicados").insert({
       dados: dadosParaGravar(),
-      original_id: suspeita.original_id,
-      motivo: suspeita.motivo,
-      similaridade: suspeita.similaridade,
+      original_id: s.original_id,
+      motivo: "pontuacao",
+      pontos: s.pontos,
+      sinais: s.sinais,
     });
     setSalvando(false);
     if (error) return toast.error(mensagemErro(error));
-    toast.success("Enviado para a aba Duplicados.");
+    toast.success("Enviado para revisão na aba Duplicados.");
     await qc.invalidateQueries({ queryKey: chavesCsv.duplicados });
     onFechar();
   }
 
-  async function gravar() {
+  async function gravar(distintos: string[] = []) {
     setSalvando(true);
     try {
       const resto = dadosParaGravar();
       const r = edital
-        ? await supabase.from("editais").update(resto).eq("id", edital.id)
-        : await supabase.from("editais").insert(resto);
+        ? await supabase.from("editais").update(resto).eq("id", edital.id).select("id").single()
+        : await supabase.from("editais").insert(resto).select("id").single();
       if (r.error) throw r.error;
+      // "Não é o mesmo": o detector não volta a acusar esses pares.
+      for (const outro of distintos) {
+        const { error } = await supabase.rpc("marcar_distintos", { p_a: r.data.id, p_b: outro });
+        if (error) throw error;
+      }
       toast.success(edital ? "Edital atualizado." : "Edital cadastrado.");
       await qc.invalidateQueries({ queryKey: chavesPlanilha.editais });
       onFechar();
@@ -218,27 +243,56 @@ export function FormEdital({
               {maisDetalhes ? <div className="mt-4 grid gap-4 sm:grid-cols-2">{DETALHES.map(campo)}</div> : null}
             </div>
           </fieldset>
-          {suspeita ? (
-            <div role="alert" className="space-y-3 rounded-field border border-info/40 bg-info/10 p-3 text-sm">
+          {suspeitas ? (
+            <div role="alert" className={cn("space-y-3 rounded-field border p-3 text-sm", alto ? "border-danger/40 bg-danger/10" : "border-warning/40 bg-warning/10")}>
               <p className="flex items-start gap-2">
-                <CopyCheck className="mt-0.5 size-4 shrink-0 text-ink-info" />
+                <CopyCheck className={cn("mt-0.5 size-4 shrink-0", alto ? "text-ink-danger" : "text-ink-warning")} />
                 <span>
-                  Possível duplicado de <strong>{suspeita.original_titulo}</strong> (
-                  {suspeita.motivo === "url" ? "mesmo site" : `título ${Math.round(suspeita.similaridade * 100)}% igual no mesmo hub`}).
+                  {alto ? "Este edital muito provavelmente já foi inserido." : "Este edital pode já ter sido inserido."} Compare antes de
+                  {edital ? " salvar" : " cadastrar"}:
                 </span>
               </p>
+              <ul className="space-y-1.5">
+                {suspeitas.map((s) => (
+                  <li key={s.original_id} className="flex flex-wrap items-center gap-2">
+                    <ChipPontuacao pontos={s.pontos} alto={s.nivel === "alto"} />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{s.original_titulo}</span>
+                    <span className="text-xs text-muted-foreground">{Object.keys(s.sinais).map((k) => SINAL_LABEL[k as Sinal]).join(" · ")}</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setComparando(s)}>
+                      <Columns2 /> Comparar
+                    </Button>
+                  </li>
+                ))}
+              </ul>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" variant="secondary" disabled={salvando} onClick={() => void enviarParaDuplicados()}>
-                  Enviar para Duplicados
+                {!edital ? (
+                  <Button type="button" size="sm" disabled={salvando} onClick={() => void enviarParaDuplicados()}>
+                    Enviar para revisão (Duplicados)
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={salvando || !podeIgnorar}
+                  title={podeIgnorar ? undefined : "Pontuação alta: só líder e acima confirmam que não é o mesmo. Envie para revisão."}
+                  onClick={() => void gravar(suspeitas.map((s) => s.original_id))}
+                >
+                  Não é o mesmo, {edital ? "salvar" : "cadastrar"}
                 </Button>
-                <Button type="button" size="sm" variant="secondary" disabled={salvando} onClick={() => void gravar()}>
-                  Cadastrar mesmo assim
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setSuspeita(null)}>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setSuspeitas(null)}>
                   Voltar e revisar
                 </Button>
               </div>
             </div>
+          ) : null}
+          {comparando ? (
+            <CompararComCadastrado
+              novo={valores}
+              id={comparando.original_id}
+              rotuloA={edital ? "Este edital (editado)" : "Novo"}
+              onFechar={() => setComparando(null)}
+            />
           ) : null}
           {tentou && erros.length ? (
             <p role="alert" className="rounded-field bg-danger/10 p-3 text-sm text-ink-danger">
@@ -259,7 +313,7 @@ export function FormEdital({
               <Button type="button" variant="ghost" onClick={onFechar}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={salvando || travado || Boolean(suspeita)}>
+              <Button type="submit" disabled={salvando || travado || Boolean(suspeitas)}>
                 {salvando ? <Loader2 className="animate-spin" /> : null} {onLocal ? "Aplicar correção" : edital ? "Salvar" : "Cadastrar"}
               </Button>
             </div>
