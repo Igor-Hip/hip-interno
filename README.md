@@ -206,3 +206,12 @@ npx vite-node scripts/migrar-planilha.ts --gravar   # grava (entra com ADMIN_USE
 ```
 
 Usa as mesmas regras do importador. Cada bloco vira um lote "Migração inicial · …", que é pulado se já foi gravado e pode ser desfeito na tela de lotes.
+
+## Publicação (Vercel)
+
+O `vercel.json` já define build (`npm run build` → `dist`), o redirecionamento das rotas internas para `index.html` e cabeçalhos de segurança.
+
+1. Na Vercel (conta da HIP): importe o repositório `Igor-Hip/hip-interno`. O framework detectado é Vite.
+2. Em Settings → Environment Variables, para Production e Preview: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_USERNAME_EMAIL_DOMAIN`, com os mesmos valores do `.env`. **Não** coloque `SUPABASE_SERVICE_ROLE_KEY` nem `ADMIN_PASSWORD`.
+3. Faça o deploy. Depois, cada push na `main` publica sozinho.
+4. No Supabase → Authentication → URL Configuration: Site URL = endereço da Vercel (ou o domínio próprio).
