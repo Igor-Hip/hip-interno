@@ -209,6 +209,8 @@ Usa as mesmas regras do importador. Cada bloco vira um lote "Migração inicial 
 
 ## Publicação (Vercel)
 
+No ar em **https://hipglobal-interno.vercel.app** (projeto da conta HIP na Vercel, ligado à `main`).
+
 O `vercel.json` já define build (`npm run build` → `dist`), o redirecionamento das rotas internas para `index.html` e cabeçalhos de segurança.
 
 1. Na Vercel (conta da HIP): importe o repositório `Igor-Hip/hip-interno`. O framework detectado é Vite.
