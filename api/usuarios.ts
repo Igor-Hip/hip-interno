@@ -3,7 +3,7 @@
 // Quem chama precisa ter acesso total (direção, PM ou admin do sistema): conferido no banco
 // com o próprio token da pessoa, então a RLS continua sendo a fonte da regra.
 import { createClient } from "@supabase/supabase-js";
-import { normalizarUsuario, validarUsuario } from "../src/lib/usuario";
+import { normalizarUsuario, validarUsuario } from "./_lib/usuario.js";
 
 interface Pedido {
   acao: "criar" | "senha";
