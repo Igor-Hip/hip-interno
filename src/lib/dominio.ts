@@ -40,6 +40,8 @@ export interface Pessoa {
   usuario: string | null;
   cargo: Cargo;
   situacao: SituacaoPessoa;
+  /** administra o sistema (acesso total), independente do cargo */
+  admin_sistema?: boolean;
   foto_url: string | null;
   email_contato: string | null;
   telefone: string | null;

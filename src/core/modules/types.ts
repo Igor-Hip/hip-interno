@@ -16,6 +16,8 @@ export const GRUPOS: { id: GrupoMenu; label: string }[] = [
 export interface ContextoAcesso {
   pessoaId: string;
   cargo: Cargo;
+  /** admin do sistema: acesso total sem mudar o cargo */
+  adminSistema: boolean;
   equipes: Equipe[];
   /** nível efetivo por equipe_id (0 a 3) */
   niveis: Record<string, NivelRank>;

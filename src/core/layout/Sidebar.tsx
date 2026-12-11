@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
-import { LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
+import { DialogoTrocarSenha } from "@/pages/TrocarSenha";
 import { cn } from "@/lib/utils";
 import { CARGO_LABEL } from "@/lib/dominio";
 import { Avatar } from "@/components/ui/avatar";
@@ -56,6 +58,7 @@ function LinkMenu({
 
 export function Sidebar({ recolhido, aoNavegar }: { recolhido: boolean; aoNavegar?: () => void }) {
   const { pessoa, ctx, sair } = useSessao();
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
   const grupos = montarMenu(modulos, ctx);
 
   return (
@@ -108,6 +111,16 @@ export function Sidebar({ recolhido, aoNavegar }: { recolhido: boolean; aoNavega
             </span>
           )}
         </NavLink>
+        <button
+          type="button"
+          onClick={() => setTrocandoSenha(true)}
+          aria-label="Trocar senha"
+          title="Trocar senha"
+          className="flex size-10 items-center justify-center rounded-field text-white/70 hover:bg-white/[.08] hover:text-white"
+        >
+          <KeyRound className="size-[18px]" />
+        </button>
+        {trocandoSenha ? <DialogoTrocarSenha fechar={() => setTrocandoSenha(false)} /> : null}
         <button
           type="button"
           onClick={sair}

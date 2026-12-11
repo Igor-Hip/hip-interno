@@ -172,7 +172,7 @@ export default function Pagina() {
                 <CardTitle>Manuais da equipe</CardTitle>
                 <CardDescription>Da equipe e das ferramentas montadas neste espaço.</CardDescription>
               </div>
-              {escreveManuais(ctx.cargo) && concede ? (
+              {escreveManuais(ctx.cargo, ctx.adminSistema) && concede ? (
                 <Button size="sm" onClick={() => setNovoManual(true)}>
                   <Plus /> Anexar manual
                 </Button>

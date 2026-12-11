@@ -50,7 +50,7 @@ async function carregarContexto(userId: string) {
     ferramentas[m.ferramenta] = Math.max(ferramentas[m.ferramenta] ?? 0, niveis[m.equipe_id] ?? 0) as NivelRank;
   }
   const ctx: ContextoAcesso | null = pessoa
-    ? { pessoaId: pessoa.id, cargo: pessoa.cargo, equipes: (equipesR.data ?? []) as Equipe[], niveis, coordena, ferramentas }
+    ? { pessoaId: pessoa.id, cargo: pessoa.cargo, adminSistema: Boolean(pessoa.admin_sistema), equipes: (equipesR.data ?? []) as Equipe[], niveis, coordena, ferramentas }
     : null;
   return { pessoa, solicitacao: solR.data as Solicitacao | null, ctx };
 }

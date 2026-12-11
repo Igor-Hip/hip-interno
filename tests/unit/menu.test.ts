@@ -15,6 +15,7 @@ const equipes: Equipe[] = [
 const ctx = (parcial: Partial<ContextoAcesso>): ContextoAcesso => ({
   pessoaId: "p",
   cargo: "membro",
+  adminSistema: false,
   equipes,
   niveis: { "e-tech": 0, "e-dados": 0 },
   coordena: [],

@@ -56,7 +56,7 @@ function Aprovar({ s, dados, fechar }: { s: Solicitacao; dados: DadosOrg; fechar
     }
   }
 
-  const opcoesCargo = cargosAtribuiveis(ctx.cargo);
+  const opcoesCargo = cargosAtribuiveis(ctx.cargo, ctx.adminSistema);
   const cargoBloqueado = !opcoesCargo.includes(cargo);
 
   async function enviar(e: FormEvent) {

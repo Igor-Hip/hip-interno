@@ -58,7 +58,7 @@ export const SITUACAO_MANUAL_LABEL: Record<SituacaoManual, string> = {
 };
 
 /** Coordenação, PM, direção e admin anexam e editam manuais (decisão do Igor, 03/12). */
-export const escreveManuais = (cargo: Cargo) => ["coordenador", "pm", "diretor", "admin"].includes(cargo);
+export const escreveManuais = (cargo: Cargo, adminSistema = false) => adminSistema || ["coordenador", "pm", "diretor", "admin"].includes(cargo);
 
 export const chavesManuais = {
   lista: ["manuais"] as const,

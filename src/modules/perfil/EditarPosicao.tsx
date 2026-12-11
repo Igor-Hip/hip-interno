@@ -32,7 +32,7 @@ export function EditarPosicao({
 }) {
   const { ctx } = useSessao();
   const recarregar = useRecarregarOrg();
-  const opcoesCargo = cargosAtribuiveis(ctx.cargo);
+  const opcoesCargo = cargosAtribuiveis(ctx.cargo, ctx.adminSistema);
   const cargoTravado = !opcoesCargo.includes(pessoa.cargo) || pessoa.id === ctx.pessoaId;
   const [cargo, setCargo] = useState<Cargo>(pessoa.cargo);
   const [situacao, setSituacao] = useState<SituacaoPessoa>(pessoa.situacao);

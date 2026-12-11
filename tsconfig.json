@@ -19,5 +19,5 @@
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] }
   },
-  "include": ["src", "tests", "scripts", "vite.config.ts", "tailwind.config.ts"]
+  "include": ["src", "tests", "scripts", "api", "vite.config.ts", "tailwind.config.ts"]
 }

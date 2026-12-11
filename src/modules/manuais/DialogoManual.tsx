@@ -26,7 +26,7 @@ import {
 export function DialogoManual({ manual, onFechar }: { manual: Manual; onFechar: () => void }) {
   const { ctx } = useSessao();
   const qc = useQueryClient();
-  const escreve = escreveManuais(ctx.cargo);
+  const escreve = escreveManuais(ctx.cargo, ctx.adminSistema);
   const { data: pessoas = [] } = usePessoas();
   const { data: favoritos } = useFavoritos();
   const { data: leituras = [] } = useLeituras();

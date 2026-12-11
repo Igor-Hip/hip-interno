@@ -9,6 +9,7 @@ import { podeVer } from "@/core/modules/visibilidade";
 import type { ModuleManifest } from "@/core/modules/types";
 import { Erro } from "@/components/ui/estados";
 import { Login } from "@/pages/Login";
+import { TrocarSenhaObrigatoria } from "@/pages/TrocarSenha";
 import { Aguardando, ConfigAusente, NaoEncontrado, SemAcesso } from "@/pages/Estados";
 
 function Girando() {
@@ -31,11 +32,13 @@ function PaginaModulo({ modulo }: { modulo: ModuleManifest }) {
 }
 
 export function App() {
-  const { carregando, session, pessoa, erro, recarregar } = useAuth();
+  const { carregando, session, pessoa, erro, recarregar, sair } = useAuth();
 
   if (!supabaseConfigurado) return <ConfigAusente />;
   if (carregando) return <Girando />;
   if (!session) return <Login />;
+  // Login criado pela administração com senha inicial: troca obrigatória antes de entrar.
+  if (session.user.user_metadata?.trocar_senha) return <TrocarSenhaObrigatoria sair={() => void sair()} />;
   if (erro)
     return (
       <div className="mx-auto max-w-lg p-8">

@@ -56,7 +56,7 @@ interface Grupo {
 export default function Pagina() {
   const { ctx } = useSessao();
   const qc = useQueryClient();
-  const escreve = escreveManuais(ctx.cargo);
+  const escreve = escreveManuais(ctx.cargo, ctx.adminSistema);
   const { data: manuais = [], isLoading, error, refetch } = useManuais();
   const { data: favoritos } = useFavoritos();
   const { data: leituras = [] } = useLeituras();

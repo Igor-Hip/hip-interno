@@ -3,7 +3,7 @@ import { CARGOS_ACESSO_TOTAL } from "@/lib/dominio";
 import { GRUPOS, type ContextoAcesso, type GrupoMenu, type ItemMenu, type ModuleManifest, type Visibilidade } from "./types";
 
 export function acessoTotal(ctx: ContextoAcesso): boolean {
-  return CARGOS_ACESSO_TOTAL.includes(ctx.cargo);
+  return CARGOS_ACESSO_TOTAL.includes(ctx.cargo) || ctx.adminSistema;
 }
 
 export function podeConcederEm(ctx: ContextoAcesso, equipeId: string): boolean {

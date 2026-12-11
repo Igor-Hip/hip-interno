@@ -13,7 +13,8 @@ import {
 } from "@/lib/dominio";
 import { useSessao } from "@/core/auth/AuthProvider";
 import { useRecarregarOrg, type DadosOrg } from "@/core/data/org";
-import { podeConcederEm } from "@/core/modules/visibilidade";
+import { acessoTotal, podeConcederEm } from "@/core/modules/visibilidade";
+import { AcoesLogin } from "./Logins";
 import { cargosAtribuiveis, podeGerirPessoa } from "@/core/permissoes";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ function NovaPessoa({ dados, fechar }: { dados: DadosOrg; fechar: () => void }) 
       toast.error(mensagemErro(error));
       return;
     }
-    toast.success(`${nome.trim()} cadastrada(o). O login é vinculado quando a pessoa solicitar acesso.`);
+    toast.success(`${nome.trim()} cadastrada(o). Crie o login pela coluna Ações.`);
     await recarregar();
     fechar();
   }
@@ -59,7 +60,7 @@ function NovaPessoa({ dados, fechar }: { dados: DadosOrg; fechar: () => void }) 
         <DialogHeader>
           <DialogTitle>Nova pessoa</DialogTitle>
           <DialogDescription>
-            Cadastra a pessoa no organograma, sem login. Quando ela pedir acesso, vincule o login a este cadastro.
+            Cadastra a pessoa no organograma. Depois, crie o login dela pela coluna Ações (ou ela solicita acesso e você aprova).
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={salvar} className="space-y-4">
@@ -69,7 +70,7 @@ function NovaPessoa({ dados, fechar }: { dados: DadosOrg; fechar: () => void }) 
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id="np-cargo" rotulo="Cargo">
               <NativeSelect id="np-cargo" value={cargo} onChange={(e) => setCargo(e.target.value as Cargo)}>
-                {cargosAtribuiveis(ctx.cargo).map((c) => (
+                {cargosAtribuiveis(ctx.cargo, ctx.adminSistema).map((c) => (
                   <option key={c} value={c}>
                     {CARGO_LABEL[c]}
                   </option>
@@ -106,8 +107,9 @@ export function Pessoas({ dados }: { dados: DadosOrg }) {
   const { ctx } = useSessao();
   const recarregar = useRecarregarOrg();
   const [nova, setNova] = useState(false);
-  const opcoesCargo = cargosAtribuiveis(ctx.cargo);
+  const opcoesCargo = cargosAtribuiveis(ctx.cargo, ctx.adminSistema);
   const superiores = dados.pessoas.filter((p) => p.situacao !== "desligado");
+  const total = acessoTotal(ctx);
 
   async function atualizar(id: string, campos: Record<string, unknown>) {
     const { error, count } = await supabase.from("pessoas").update(campos, { count: "exact" }).eq("id", id);
@@ -149,6 +151,7 @@ export function Pessoas({ dados }: { dados: DadosOrg }) {
               <th scope="col" className="px-3 py-2.5 font-semibold">Líder direto</th>
               <th scope="col" className="px-3 py-2.5 font-semibold">Coordenador</th>
               <th scope="col" className="px-3 py-2.5 font-semibold">Equipes</th>
+              {total ? <th scope="col" className="px-3 py-2.5 font-semibold">Ações</th> : null}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -164,6 +167,7 @@ export function Pessoas({ dados }: { dados: DadosOrg }) {
                     <Link to={`/perfil/${p.id}`} className="flex items-center gap-2.5 hover:underline">
                       <Avatar nome={p.nome} foto={p.foto_url} cor={p.cor} tamanho={28} />
                       <span className="font-semibold">{p.nome}</span>
+                      {p.admin_sistema ? <Chip tom="ciano">Admin do sistema</Chip> : null}
                     </Link>
                   </th>
                   <td className="px-3">
@@ -233,6 +237,11 @@ export function Pessoas({ dados }: { dados: DadosOrg }) {
                       )}
                     </span>
                   </td>
+                  {total ? (
+                    <td className="px-3">
+                      <AcoesLogin pessoa={p} eu={ctx.pessoaId} souAdminSistema={ctx.adminSistema} />
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}
