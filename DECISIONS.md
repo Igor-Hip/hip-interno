@@ -181,10 +181,10 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 
 - **Admin do sistema separado do cargo** (`pessoas.admin_sistema`): dá acesso total, ou seja, todas as equipes com nível gestão, Acessos, Administração e gestão de logins. A posição no organograma não muda. O Igor é admin do sistema e continua **Coordenador**. A marcação só é dada ou tirada por outro admin do sistema, nunca na própria pessoa. O cargo "Admin" continua existindo, mas não é mais necessário para isso.
 - **Logins criados pela administração**:
-  - Usuário = nome normalizado (por exemplo, "Ítalo" vira `italo`). A senha inicial é passada à pessoa, e no primeiro acesso o sistema exige trocar (`user_metadata.trocar_senha`). A nova senha não pode começar por "hipglobal".
+  - Usuário = nome normalizado (por exemplo, "Ítalo" vira `italo`). A senha inicial é passada à pessoa. No primeiro acesso o sistema sugere criar uma senha própria (`user_metadata.trocar_senha`), mas a pessoa pode continuar com a atual (ajuste pedido pelo Igor em 11/12).
   - Pela tela: Acessos → Pessoas → coluna Ações → Criar login ou Redefinir senha. Isso passa pela função `api/usuarios` da Vercel, que usa a chave `service_role` guardada só no servidor e confere `acesso_total()` com o token de quem chama.
   - Pelo script: `SENHA_INICIAL=... npx vite-node scripts/criar-logins.ts --gravar` cria o login de quem ainda não tem.
   - Em 11/12, o script criou os logins das 11 pessoas do organograma.
 - **Desligar quem saiu** (`desligar_pessoa`, só acesso total): a pessoa passa a "desligado", sai de equipes, coordenação e acessos, e o login é apagado. O cadastro continua para o histórico.
 - **Solicitações**: o gatilho de "Solicitar acesso" também criava solicitação para logins feitos por script (o `origem` chega depois do insert). Agora, quando um login é ligado a uma pessoa, a solicitação pendente dele é apagada. As 12 solicitações sobrando, incluindo a do Igor, foram removidas.
-- **Trocar senha a qualquer momento**: botão de chave no rodapé do menu.
+- **Trocar senha a qualquer momento**: botão de chave no rodapé do menu. **Admin redefine a senha** de qualquer pessoa (inclusive de volta para a padrão) em Acessos → Pessoas → Ações, escolhendo se sugere a troca no próximo acesso.

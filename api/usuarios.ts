@@ -10,6 +10,8 @@ interface Pedido {
   pessoa_id: string;
   usuario?: string;
   senha: string;
+  /** pedir para a pessoa trocar a senha no próximo acesso (padrão: sim) */
+  pedir_troca?: boolean;
 }
 
 const resposta = (status: number, corpo: object) => Response.json(corpo, { status });
@@ -52,7 +54,7 @@ export async function POST(req: Request): Promise<Response> {
       password: p.senha,
       email_confirm: true,
       app_metadata: { origem: "script" },
-      user_metadata: { nome: pessoa.nome, usuario, trocar_senha: true },
+      user_metadata: { nome: pessoa.nome, usuario, trocar_senha: p.pedir_troca !== false },
     });
     if (error) {
       const jaExiste = /already|registered|exists/i.test(error.message);
@@ -72,7 +74,7 @@ export async function POST(req: Request): Promise<Response> {
     const { data: atual } = await adm.auth.admin.getUserById(pessoa.user_id);
     const { error } = await adm.auth.admin.updateUserById(pessoa.user_id, {
       password: p.senha,
-      user_metadata: { ...(atual.user?.user_metadata ?? {}), trocar_senha: true },
+      user_metadata: { ...(atual.user?.user_metadata ?? {}), trocar_senha: p.pedir_troca !== false },
     });
     if (error) return resposta(400, { erro: error.message });
     return resposta(200, { ok: true });

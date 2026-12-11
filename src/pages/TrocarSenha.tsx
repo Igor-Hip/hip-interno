@@ -20,7 +20,6 @@ function FormSenha({ aoSalvar }: { aoSalvar: () => void }) {
     setErro(null);
     if (senha.length < 8) return setErro("Use pelo menos 8 caracteres.");
     if (senha !== repetir) return setErro("As duas senhas não são iguais.");
-    if (senha.toLowerCase().startsWith("hipglobal")) return setErro("Escolha uma senha diferente da senha inicial.");
     setSalvando(true);
     const { error } = await supabase.auth.updateUser({ password: senha, data: { trocar_senha: false } });
     setSalvando(false);
@@ -57,12 +56,13 @@ export function TrocarSenhaObrigatoria({ sair }: { sair: () => void }) {
         <img src="/brand/logo-hipglobal.png" alt="HIP Global" className="mx-auto h-14 w-auto" />
         <div className="space-y-1 text-center">
           <h1 className="flex items-center justify-center gap-2 text-xl font-bold">
-            <KeyRound className="size-5 text-accent" /> Crie sua senha
+            <KeyRound className="size-5 text-accent" /> Criar sua senha?
           </h1>
-          <p className="text-sm text-muted-foreground">Você entrou com a senha inicial. Escolha uma senha só sua para continuar.</p>
+          <p className="text-sm text-muted-foreground">Você entrou com a senha inicial. Recomendamos criar uma senha só sua, mas pode continuar com a atual.</p>
         </div>
         {/* updateUser dispara onAuthStateChange: o app relê a sessão e libera o acesso. */}
         <FormSenha aoSalvar={() => undefined} />
+        <ContinuarComAtual />
         <button type="button" onClick={sair} className="mx-auto block text-sm text-muted-foreground hover:underline">
           Sair
         </button>
@@ -83,5 +83,21 @@ export function DialogoTrocarSenha({ fechar }: { fechar: () => void }) {
         <FormSenha aoSalvar={fechar} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Mantém a senha atual (padrão) e só tira o aviso de troca. */
+function ContinuarComAtual() {
+  const [salvando, setSalvando] = useState(false);
+  async function continuar() {
+    setSalvando(true);
+    const { error } = await supabase.auth.updateUser({ data: { trocar_senha: false } });
+    setSalvando(false);
+    if (error) toast.error(mensagemErro(error));
+  }
+  return (
+    <Button type="button" variant="secondary" className="w-full" disabled={salvando} onClick={() => void continuar()}>
+      {salvando ? <Loader2 className="animate-spin" /> : null} Continuar com a senha atual
+    </Button>
   );
 }

@@ -12,7 +12,7 @@ import { Campo } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /** Chama a função do servidor (api/usuarios) com o token de quem está logado. */
-async function chamarApi(corpo: { acao: "criar" | "senha"; pessoa_id: string; usuario?: string; senha: string }) {
+async function chamarApi(corpo: { acao: "criar" | "senha"; pessoa_id: string; usuario?: string; senha: string; pedir_troca: boolean }) {
   const { data } = await supabase.auth.getSession();
   const r = await fetch("/api/usuarios", {
     method: "POST",
@@ -28,6 +28,7 @@ function DialogoLogin({ pessoa, acao, fechar }: { pessoa: Pessoa; acao: "criar" 
   const recarregar = useRecarregarOrg();
   const [usuario, setUsuario] = useState(normalizarUsuario(pessoa.nome));
   const [senha, setSenha] = useState("");
+  const [pedirTroca, setPedirTroca] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const erroUsuario = acao === "criar" ? validarUsuario(usuario) : null;
 
@@ -36,11 +37,11 @@ function DialogoLogin({ pessoa, acao, fechar }: { pessoa: Pessoa; acao: "criar" 
     if (erroUsuario) return;
     setSalvando(true);
     try {
-      const r = await chamarApi({ acao, pessoa_id: pessoa.id, usuario: acao === "criar" ? usuario : undefined, senha });
+      const r = await chamarApi({ acao, pessoa_id: pessoa.id, usuario: acao === "criar" ? usuario : undefined, senha, pedir_troca: pedirTroca });
       toast.success(
         acao === "criar"
-          ? `Login "${r.usuario}" criado. Na primeira entrada, ${pessoa.nome} troca a senha.`
-          : `Senha redefinida. ${pessoa.nome} troca a senha na próxima entrada.`,
+          ? `Login "${r.usuario}" criado.`
+          : `Senha de ${pessoa.nome} redefinida.`,
       );
       await recarregar();
       fechar();
@@ -56,7 +57,7 @@ function DialogoLogin({ pessoa, acao, fechar }: { pessoa: Pessoa; acao: "criar" 
       <DialogContent largura="max-w-[440px]">
         <DialogHeader>
           <DialogTitle>{acao === "criar" ? `Criar login para ${pessoa.nome}` : `Redefinir senha de ${pessoa.nome}`}</DialogTitle>
-          <DialogDescription>Passe a senha inicial para a pessoa. No primeiro acesso, o sistema pede para ela criar a própria senha.</DialogDescription>
+          <DialogDescription>Passe a senha para a pessoa. Se marcar a opção abaixo, no próximo acesso o sistema sugere criar uma senha própria (ela pode continuar com esta).</DialogDescription>
         </DialogHeader>
         <form onSubmit={salvar} className="space-y-4">
           {acao === "criar" ? (
@@ -65,9 +66,13 @@ function DialogoLogin({ pessoa, acao, fechar }: { pessoa: Pessoa; acao: "criar" 
             </Campo>
           ) : null}
           {erroUsuario ? <p className="text-xs text-ink-danger">{erroUsuario}</p> : null}
-          <Campo id="lg-senha" rotulo="Senha inicial" ajuda="Pelo menos 8 caracteres.">
+          <Campo id="lg-senha" rotulo={acao === "criar" ? "Senha inicial" : "Nova senha"} ajuda="Pelo menos 8 caracteres (pode ser a senha padrão).">
             <Input id="lg-senha" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} />
           </Campo>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={pedirTroca} onChange={(e) => setPedirTroca(e.target.checked)} />
+            Sugerir que a pessoa crie uma senha própria no próximo acesso
+          </label>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={fechar}>
               Cancelar
