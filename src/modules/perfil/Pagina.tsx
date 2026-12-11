@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { NaoEncontrado } from "@/pages/Estados";
 import { ChipNivel } from "@/modules/admin-acessos/ChipNivel";
 import { EditarPosicao } from "./EditarPosicao";
+import { MetasMes } from "./MetasMes";
 
 function EditarContato({ pessoa, aberto, fechar }: { pessoa: Pessoa; aberto: boolean; fechar: () => void }) {
   const recarregar = useRecarregarOrg();
@@ -275,6 +276,8 @@ export default function Pagina() {
             </dl>
           </CardContent>
         </Card>
+
+        <MetasMes pessoaId={p.id} nome={p.nome} />
 
         {proprio ? (
           <Card>

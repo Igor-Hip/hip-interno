@@ -17,6 +17,7 @@ import {
 import { useSessao } from "@/core/auth/AuthProvider";
 import { useMembros, usePessoas } from "@/core/data/org";
 import { useMetricasPessoas, useResumoEsteira, type IndicadoresEquipe } from "@/core/data/metricas";
+import { metaVigente, useCategoriasMeta, useMetasPessoas } from "@/core/data/metas";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +36,7 @@ const EIXO = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
 const PERIODOS: { v: TipoPeriodo; rotulo: string }[] = [
   { v: "semana", rotulo: "Semana atual" },
   { v: "semana_passada", rotulo: "Semana passada" },
+  { v: "mes", rotulo: "Mês atual" },
   { v: "30d", rotulo: "Últimos 30 dias" },
   { v: "personalizado", rotulo: "Personalizado" },
 ];
@@ -72,6 +74,9 @@ export default function Pagina() {
 
   const atual = useMetricasPessoas(periodo, undefined, lideranca);
   const antes = useMetricasPessoas(anterior, undefined, lideranca);
+  const { data: metas = [] } = useMetasPessoas(lideranca);
+  const { data: categorias = [] } = useCategoriasMeta();
+  const catEditais = categorias.find((c) => c.automatica === "editais_manuais");
   const esteira = useResumoEsteira(periodo, equipe || null, lideranca);
   const indicadores = useQueries({
     queries: equipesAlvo.map((e) => ({
@@ -103,7 +108,13 @@ export default function Pagina() {
     .filter((m) => naEquipe(m.pessoa_id) && (!pessoa || m.pessoa_id === pessoa))
     .map((m) => {
       const prev = antes.data?.find((x) => x.pessoa_id === m.pessoa_id);
-      return { ...m, nome: pessoas.find((p) => p.id === m.pessoa_id)?.nome ?? "—", tend: tendencia(m.incluidas, prev?.incluidas ?? 0) };
+      return {
+        ...m,
+        nome: pessoas.find((p) => p.id === m.pessoa_id)?.nome ?? "—",
+        tend: tendencia(m.incluidas, prev?.incluidas ?? 0),
+        // Meta é mensal: só comparada quando o período é o mês atual.
+        meta: tipo === "mes" && catEditais ? metaVigente(metas, m.pessoa_id, catEditais.id, periodo.de)?.alvo : undefined,
+      };
     })
     .sort((a, b) => b.incluidas - a.incluidas || a.nome.localeCompare(b.nome, "pt-BR"));
   const opcoesPessoa = (atual.data ?? [])
@@ -111,7 +122,7 @@ export default function Pagina() {
     .map((m) => ({ id: m.pessoa_id, nome: pessoas.find((p) => p.id === m.pessoa_id)?.nome ?? "—" }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
-  const soma = (k: "incluidas" | "atribuidas" | "concluidas" | "em_atraso" | "enviadas") => linhas.reduce((s, l) => s + l[k], 0);
+  const soma = (k: "incluidas" | "atribuidas" | "concluidas" | "em_atraso" | "enviadas" | "editais_manuais" | "interacoes") => linhas.reduce((s, l) => s + l[k], 0);
   const criadas = soma("incluidas");
   const concluidas = soma("concluidas");
   const taxa = criadas ? Math.round((concluidas / criadas) * 100) : 0;
@@ -140,7 +151,7 @@ export default function Pagina() {
   function exportar() {
     baixarCsv(
       `acompanhamento_${periodo.de}_${periodo.ate}.csv`,
-      ["Pessoa", "Tarefas incluídas", "Atribuídas", "Concluídas", "Em atraso", "Enviadas para aprovação", "Última atividade", "Tendência"],
+      ["Pessoa", "Tarefas incluídas", "Atribuídas", "Concluídas", "Em atraso", "Enviadas para aprovação", "Editais manuais", "Meta de editais (mês)", "Interações", "Última atividade", "Tendência"],
       linhas.map((l) => [
         l.nome,
         l.incluidas,
@@ -148,6 +159,9 @@ export default function Pagina() {
         l.concluidas,
         l.em_atraso,
         l.enviadas,
+        l.editais_manuais,
+        l.meta ?? "",
+        l.interacoes,
         l.ultima_atividade ? formatarDataHora(l.ultima_atividade) : "",
         SETA[l.tend].rotulo,
       ]),
@@ -159,7 +173,7 @@ export default function Pagina() {
       <PageHeader
         rotulo="Acompanhamento"
         titulo="Acompanhamento"
-        descricao={`${formatarPeriodo(periodo)} · ${ctx.cargo === "coordenador" ? "equipes que você coordena" : "todas as equipes"}. Só eventos de tarefa; nenhum rastreamento de tempo ou tela.`}
+        descricao={`${formatarPeriodo(periodo)} · ${ctx.cargo === "coordenador" ? "equipes que você coordena" : "todas as equipes"}. Conta ações registradas no sistema; nenhum rastreamento de tempo ou tela.`}
         acoes={
           <Button variant="secondary" onClick={exportar} disabled={!linhas.length}>
             <Download /> Exportar CSV
@@ -207,7 +221,7 @@ export default function Pagina() {
         <Carregando linhas={8} />
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-9">
             <Kpi rotulo="Tarefas criadas" valor={criadas} />
             <Kpi rotulo="Atribuídas" valor={soma("atribuidas")} />
             <Kpi rotulo="Concluídas" valor={concluidas} />
@@ -215,6 +229,8 @@ export default function Pagina() {
             <Kpi rotulo="Em atraso agora" valor={soma("em_atraso")} alerta={soma("em_atraso") > 0} />
             <Kpi rotulo="Aprovações pendentes" valor={esteira.data?.pendentes ?? "—"} />
             <Kpi rotulo="Tempo médio na esteira" valor={tempoEsteira} />
+            <Kpi rotulo="Editais manuais" valor={soma("editais_manuais")} />
+            <Kpi rotulo="Interações" valor={soma("interacoes")} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -273,6 +289,8 @@ export default function Pagina() {
                       <th className="px-3 py-2 text-right font-semibold">Concluídas</th>
                       <th className="px-3 py-2 text-right font-semibold">Em atraso</th>
                       <th className="px-3 py-2 text-right font-semibold">Enviadas p/ aprovação</th>
+                      <th className="px-3 py-2 text-right font-semibold">{tipo === "mes" ? "Editais manuais / meta" : "Editais manuais"}</th>
+                      <th className="px-3 py-2 text-right font-semibold">Interações</th>
                       <th className="px-3 py-2 font-semibold">Última atividade</th>
                       <th className="px-3 py-2 font-semibold">Tendência</th>
                     </tr>
@@ -300,6 +318,13 @@ export default function Pagina() {
                           <td className="num px-3 py-2 text-right">{l.concluidas}</td>
                           <td className={`num px-3 py-2 text-right ${l.em_atraso ? "font-semibold text-ink-danger" : ""}`}>{l.em_atraso}</td>
                           <td className="num px-3 py-2 text-right">{l.enviadas}</td>
+                          <td className="num px-3 py-2 text-right">
+                            {l.editais_manuais}
+                            {l.meta != null ? (
+                              <span className={l.editais_manuais >= l.meta ? "text-ink-success" : "text-muted-foreground"}> / {l.meta}</span>
+                            ) : null}
+                          </td>
+                          <td className="num px-3 py-2 text-right">{l.interacoes}</td>
                           <td className="px-3 py-2 text-muted-foreground">{l.ultima_atividade ? formatarDataHora(l.ultima_atividade) : "—"}</td>
                           <td className="px-3 py-2">
                             <span className={`inline-flex items-center gap-1 text-xs font-semibold ${s.classe}`}>
@@ -313,7 +338,7 @@ export default function Pagina() {
                 </table>
               )}
               <p className="mt-3 text-xs text-muted-foreground">
-                Tendência compara as tarefas incluídas com o período anterior de mesma duração ({formatarPeriodo(anterior)}).
+                Tendência compara as tarefas incluídas com o período anterior de mesma duração ({formatarPeriodo(anterior)}). Interações somam as ações da pessoa no sistema (tarefas, editais, cadastros), sem contar linhas importadas por planilha. A meta de editais aparece no período “Mês atual”.
               </p>
             </CardContent>
           </Card>

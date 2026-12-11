@@ -11,6 +11,10 @@ export interface MetricaPessoa {
   enviadas: number;
   em_atraso: number;
   ultima_atividade: string | null;
+  /** editais criados pela pessoa fora de importação */
+  editais_manuais: number;
+  /** eventos de tarefa + ações registradas na auditoria (sem linhas de importação) */
+  interacoes: number;
 }
 
 export interface PontoSemana {

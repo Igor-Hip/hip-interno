@@ -188,3 +188,11 @@ Pedido do Igor em 03/12: seguir direto até o fim da fase 4 ("vamos lapidando os
 - **Desligar quem saiu** (`desligar_pessoa`, só acesso total): a pessoa passa a "desligado", sai de equipes, coordenação e acessos, e o login é apagado. O cadastro continua para o histórico.
 - **Solicitações**: o gatilho de "Solicitar acesso" também criava solicitação para logins feitos por script (o `origem` chega depois do insert). Agora, quando um login é ligado a uma pessoa, a solicitação pendente dele é apagada. As 12 solicitações sobrando, incluindo a do Igor, foram removidas.
 - **Trocar senha a qualquer momento**: botão de chave no rodapé do menu. **Admin redefine a senha** de qualquer pessoa (inclusive de volta para a padrão) em Acessos → Pessoas → Ações, escolhendo se sugere a troca no próximo acesso.
+
+## Metas individuais e interações (pedido do Igor, 11/12)
+
+- **Metas por categoria, no perfil da pessoa** (cartão "Metas do mês"). Categorias iniciais: Editais, Submissões, Posts, Relatórios (tabela `categorias_meta`; quem tem acesso total pode incluir outras direto na tabela). A meta é mensal: vale a partir do mês em que foi definida e se repete até ser alterada.
+- **Realizado**: Editais conta sozinho (editais criados à mão no sistema, sem importação). As demais categorias somam os lançamentos do botão **Adicionar progresso** (quantidade, dia e observação; número negativo corrige; o lançamento pode ser excluído).
+- **Quem mexe**: definir meta e lançar progresso é do líder de equipe em diante (nível 3 numa equipe da pessoa; direção, PM e admin do sistema em todas), nunca nas próprias metas, salvo acesso total (`lidera_pessoa`). Quem vê segue a regra das métricas (a pessoa e a liderança que a acompanha).
+- **Acompanhamento**: novas colunas e KPIs "Editais manuais" e "Interações", no CSV também; novo período "Mês atual", em que aparece a meta de editais ao lado do realizado.
+- **Interações** = eventos de tarefa + ações registradas na auditoria (editais, cadastros, listas, metas...), sem contar linhas importadas por planilha. **Tempo de uso foi descartado** a pedido do Igor: nada de rastrear tempo ou tela.

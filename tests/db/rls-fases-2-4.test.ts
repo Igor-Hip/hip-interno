@@ -50,6 +50,29 @@ describe("métricas por pessoa (fase 2)", () => {
     const { rows } = await db.query(`select 1 from public.audit_log where entidade = 'acompanhamento' and ator_id = $1`, [PESSOA.igor]);
     expect(rows).toHaveLength(1);
   });
+
+  it("interações contam a atividade da pessoa; meta e progresso só pela liderança (líder em diante), nunca os próprios", async () => {
+    const [g] = await como(db, USER.giovana, (tx) =>
+      linhas<{ interacoes: number; editais_manuais: number }>(tx, `select * from public.metricas_pessoas($1, $2)`, semana),
+    );
+    expect(g!.interacoes).toBeGreaterThanOrEqual(1);
+    expect(g!.editais_manuais).toBe(0);
+
+    const cat = (await db.query<{ id: string }>(`select id from public.categorias_meta where nome = 'Posts'`)).rows[0]!.id;
+    const meta = (u: string, pessoa: string = PESSOA.giovana) =>
+      como(db, u, (tx) =>
+        tx.query(`insert into public.metas_pessoa (pessoa_id, categoria_id, alvo, vigente_desde) values ($1, $2, 12, '2026-12-01')`, [pessoa, cat]),
+      );
+    const progresso = (u: string) =>
+      como(db, u, (tx) => tx.query(`insert into public.metas_progresso (pessoa_id, categoria_id, quantidade) values ($1, $2, 3)`, [PESSOA.giovana, cat]));
+    await expect(meta(USER.giovana)).rejects.toThrow(/row-level security/); // a própria pessoa
+    await expect(meta(USER.thiago)).rejects.toThrow(/row-level security/); // líder de outra equipe
+    await expect(progresso(USER.giovana)).rejects.toThrow(/row-level security/);
+    await expect(meta(USER.caio, PESSOA.caio)).rejects.toThrow(/row-level security/); // líder não mexe na própria
+    await meta(USER.caio); // líder de Marketing
+    await progresso(USER.caio);
+    await progresso(USER.igor); // coordenador
+  });
 });
 
 describe("espaços (fase 3)", () => {
